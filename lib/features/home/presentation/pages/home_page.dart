@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:unloop/features/streak/presentation/controllers/streak_controller.dart';
+import 'package:unloop/core/widgets/unloop_logo.dart';
+import 'package:unloop/core/widgets/unloop_logo_overlay.dart';
 import 'package:unloop/features/streak/presentation/pages/streak_page.dart';
 
 class HomePage extends HookConsumerWidget {
@@ -17,14 +19,27 @@ class HomePage extends HookConsumerWidget {
             pinned: true,
             flexibleSpace: FlexibleSpaceBar(
               titlePadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              title: Text(
-                'UNLOOP',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 4,
-                  fontSize: 20,
-                ),
+              title: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  GestureDetector(
+                    onTap: () => showUnloopLogoOverlay(context),
+                    child: const Hero(
+                      tag: 'unloop_logo_hero',
+                      child: UnloopLogo(size: 28),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    'UNLOOP',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 4,
+                      fontSize: 20,
+                    ),
+                  ),
+                ],
               ),
               background: Container(
                 decoration: BoxDecoration(

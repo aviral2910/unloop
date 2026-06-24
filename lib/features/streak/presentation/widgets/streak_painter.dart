@@ -19,45 +19,31 @@ class StreakPainter extends CustomPainter {
 
     // Subtle background ring
     final bgPaint = Paint()
-      ..color = trackColor.withValues(alpha: 0.1)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawCircle(center, radius, bgPaint);
-
-    // Glow effect for neon look
-    final glowPaint = Paint()
-      ..color = primaryColor.withValues(alpha: 0.6)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 12
-      ..strokeCap = StrokeCap.round
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
-
-    final sweepAngle = 2 * pi * progress;
-
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -pi / 2,
-      sweepAngle,
-      false,
-      glowPaint,
-    );
-
-    // Elegant progress ring
-    final progressPaint = Paint()
-      ..color = primaryColor
+      ..color = trackColor.withValues(alpha: 0.08)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6
       ..strokeCap = StrokeCap.round;
 
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -pi / 2,
-      sweepAngle,
-      false,
-      progressPaint,
-    );
+    canvas.drawCircle(center, radius, bgPaint);
+
+    final sweepAngle = 2 * pi * progress;
+
+    if (progress > 0) {
+      // Elegant, clean progress ring with NO glow/shine
+      final progressPaint = Paint()
+        ..color = primaryColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6
+        ..strokeCap = StrokeCap.round;
+
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        -pi / 2,
+        sweepAngle,
+        false,
+        progressPaint,
+      );
+    }
   }
 
   @override

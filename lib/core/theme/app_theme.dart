@@ -7,9 +7,9 @@ class AppTheme {
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: const ColorScheme.dark(
-        primary: Color(0xFF06B6D4), // Ethereal Cyan
-        secondary: Color(0xFFA855F7), // Ethereal Purple
-        tertiary: Color(0xFF3B82F6), // Deep Blue
+        primary: Color(0xFFD4AF37), // Metallic Gold
+        secondary: Color(0xFFB6B6B4), // Titanium
+        tertiary: Color(0xFFFFFFFF), // Pure White
         surface: Color(0xFF18181B), // Zinc 900
         surfaceContainerHighest: Color(0xFF27272A), // Zinc 800
         onPrimary: Colors.black,

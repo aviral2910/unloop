@@ -18,6 +18,7 @@ class TimerDisplay extends HookWidget {
   Widget build(BuildContext context) {
     final now = useState(DateTime.now());
 
+    // Timer update
     useEffect(() {
       final timer = Timer.periodic(const Duration(seconds: 1), (_) {
         now.value = DateTime.now();
@@ -28,15 +29,10 @@ class TimerDisplay extends HookWidget {
     final targetTime = startTime.add(Duration(days: nextTarget.requiredDays));
     final remaining = targetTime.difference(now.value);
 
-    // Calculate total duration for this badge level
-    // If next target is 3 days, total duration is 3 days.
     final totalDuration = Duration(days: nextTarget.requiredDays);
-    
-    // Progress is 0.0 to 1.0 (0 = start, 1 = target reached)
-    // Elapsed time / Total duration
     final elapsed = now.value.difference(startTime);
-    double progress = elapsed.inSeconds / totalDuration.inSeconds;
-    progress = progress.clamp(0.0, 1.0);
+    double targetProgress = elapsed.inSeconds / totalDuration.inSeconds;
+    targetProgress = targetProgress.clamp(0.0, 1.0);
 
     bool isReached = remaining.isNegative;
 
@@ -45,16 +41,32 @@ class TimerDisplay extends HookWidget {
     final displayMinutes = isReached ? 0 : remaining.inMinutes % 60;
     final displaySeconds = isReached ? 0 : remaining.inSeconds % 60;
 
+    final String mainValue = displayDays > 0 
+        ? '$displayDays' 
+        : '${displayHours.toString().padLeft(2, '0')}:${displayMinutes.toString().padLeft(2, '0')}';
+        
+    final String subValue = displayDays > 0 
+        ? 'DAYS' 
+        : '${displaySeconds.toString().padLeft(2, '0')} SEC';
+
     return Center(
       child: SizedBox(
         width: 260,
         height: 260,
-        child: CustomPaint(
-          painter: StreakPainter(
-            progress: progress,
-            primaryColor: Theme.of(context).colorScheme.primary,
-            trackColor: Theme.of(context).colorScheme.onSurface,
-          ),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0.0, end: targetProgress),
+          duration: const Duration(milliseconds: 1000),
+          curve: Curves.easeOutCubic,
+          builder: (context, progressValue, child) {
+            return CustomPaint(
+              painter: StreakPainter(
+                progress: progressValue,
+                primaryColor: Theme.of(context).colorScheme.primary,
+                trackColor: Theme.of(context).colorScheme.onSurface,
+              ),
+              child: child,
+            );
+          },
           child: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -69,27 +81,37 @@ class TimerDisplay extends HookWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  displayDays > 0 
-                      ? '$displayDays' 
-                      : '${displayHours.toString().padLeft(2, '0')}:${displayMinutes.toString().padLeft(2, '0')}',
-                  style: TextStyle(
-                    fontSize: displayDays > 0 ? 72 : 48,
-                    fontWeight: FontWeight.w300,
-                    letterSpacing: 1.5,
-                    color: Theme.of(context).colorScheme.onSurface,
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  transitionBuilder: (Widget child, Animation<double> animation) {
+                    return FadeTransition(opacity: animation, child: child);
+                  },
+                  child: Text(
+                    mainValue,
+                    key: ValueKey<String>(mainValue),
+                    style: TextStyle(
+                      fontSize: displayDays > 0 ? 72 : 48,
+                      fontWeight: FontWeight.w300,
+                      letterSpacing: 1.5,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  displayDays > 0 
-                      ? 'DAYS' 
-                      : '${displaySeconds.toString().padLeft(2, '0')} SEC',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 2,
-                    color: Theme.of(context).colorScheme.secondary,
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  transitionBuilder: (Widget child, Animation<double> animation) {
+                    return FadeTransition(opacity: animation, child: child);
+                  },
+                  child: Text(
+                    subValue,
+                    key: ValueKey<String>(subValue),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 2,
+                      color: Theme.of(context).colorScheme.secondary,
+                    ),
                   ),
                 ),
               ],
