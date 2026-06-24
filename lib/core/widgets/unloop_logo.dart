@@ -65,6 +65,14 @@ class UnloopLogo extends HookWidget {
   }
 }
 
+class _FlipYGradientTransform extends GradientTransform {
+  const _FlipYGradientTransform();
+  @override
+  Matrix4? transform(Rect bounds, {TextDirection? textDirection}) {
+    return Matrix4.identity()..scale(1.0, -1.0, 1.0);
+  }
+}
+
 class _ModernUnloopPainter extends CustomPainter {
   final double progress;
   final Color primaryColor;
@@ -114,52 +122,75 @@ class _ModernUnloopPainter extends CustomPainter {
       final offsetAngle = ring['offset'] as double;
       final strokeScale = ring['stroke'] as double;
 
-      final rect = Rect.fromCircle(center: Offset.zero, radius: r);
-
       const tailColor = Color(0xFFC5832B);
       const middleColor = Color(0xFFFFD700);
       const headColor = Color(0xFFFFF8DC);
+      final tailFadeColor = tailColor.withValues(alpha: 0.0);
 
-      final isClockwise = speed > 0;
-      final startColor = isClockwise ? tailColor : headColor;
-      final endColor = isClockwise ? headColor : tailColor;
-
+      // Fading gradient (tail is always at 0, head is at sweep)
       final gradient = SweepGradient(
         startAngle: 0.0,
         endAngle: sweep,
-        colors: [startColor, middleColor, endColor],
-        stops: const [0.0, 0.6, 1.0],
+        colors: [tailFadeColor, tailColor, middleColor, headColor],
+        stops: const [0.0, 0.2, 0.6, 1.0],
+        transform: speed < 0 ? const _FlipYGradientTransform() : null,
       );
 
-      final paint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = maxRadius * strokeScale
-        ..strokeCap = StrokeCap
-            .butt // Use butt to prevent SweepGradient cap bleeding
-        ..shader = gradient.createShader(rect);
+      final maxW = maxRadius * strokeScale;
 
-      // Soft ambient glow using the middle gold color
+      // Build a perfect mathematically tapered path (comet shape)
+      final path = Path();
+      const steps = 60;
+      
+      // Outer edge
+      for (int i = 0; i <= steps; i++) {
+        final t = i / steps;
+        final a = t * sweep;
+        // Taper width from 0 (at tail) to maxW (at head)
+        // We use a slight curve `pow(t, 0.8)` for a more elegant taper
+        final w = maxW * pow(t, 0.8);
+        final rOuter = r + w / 2;
+        if (i == 0) {
+          path.moveTo(rOuter * cos(a), rOuter * sin(a));
+        } else {
+          path.lineTo(rOuter * cos(a), rOuter * sin(a));
+        }
+      }
+      // Inner edge
+      for (int i = steps; i >= 0; i--) {
+        final t = i / steps;
+        final a = t * sweep;
+        final w = maxW * pow(t, 0.8);
+        final rInner = r - w / 2;
+        path.lineTo(rInner * cos(a), rInner * sin(a));
+      }
+      path.close();
+
+      final paint = Paint()
+        ..style = PaintingStyle.fill
+        ..shader = gradient.createShader(Rect.fromCircle(center: Offset.zero, radius: r));
+
       final glowPaint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = maxRadius * strokeScale
-        ..strokeCap = StrokeCap.round
-        ..color = middleColor.withValues(alpha: 0.15)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12.0);
+        ..style = PaintingStyle.fill
+        ..color = middleColor.withValues(alpha: 0.2)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16.0);
 
       canvas.save();
       canvas.translate(center.dx, center.dy);
-      canvas.rotate((progress * 2 * pi * speed) + offsetAngle);
+      final actualOffset = speed < 0 ? -offsetAngle : offsetAngle;
+      canvas.rotate((progress * 2 * pi * speed) + actualOffset);
 
-      canvas.drawArc(rect, 0, sweep, false, glowPaint);
-      canvas.drawArc(rect, 0, sweep, false, paint);
+      // Flip drawing direction so counter-clockwise rings fly head-first!
+      if (speed < 0) {
+        canvas.scale(1.0, -1.0);
+      }
 
-      // Manually draw the circular caps to guarantee they have the exact correct color
-      final startOffset = Offset(r * cos(0.0), r * sin(0.0));
-      final endOffset = Offset(r * cos(sweep), r * sin(sweep));
+      canvas.drawPath(path, glowPaint);
+      canvas.drawPath(path, paint);
 
-      final capRadius = (maxRadius * strokeScale) / 2;
-      canvas.drawCircle(startOffset, capRadius, Paint()..color = startColor);
-      canvas.drawCircle(endOffset, capRadius, Paint()..color = endColor);
+      // Draw head cap to make the leading edge perfectly round
+      final headPos = Offset(r * cos(sweep), r * sin(sweep));
+      canvas.drawCircle(headPos, maxW / 2, Paint()..color = headColor);
 
       canvas.restore();
     }
