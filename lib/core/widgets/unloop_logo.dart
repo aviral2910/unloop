@@ -33,7 +33,8 @@ class UnloopLogo extends HookWidget {
     }, []);
 
     // Use the decided theme colors if none are provided
-    final themePrimary = primaryColor ?? Theme.of(context).colorScheme.primary; // Gold
+    final themePrimary =
+        primaryColor ?? Theme.of(context).colorScheme.primary; // Gold
     final themeSecondary =
         secondaryColor ?? Theme.of(context).colorScheme.secondary; // Titanium
 
@@ -133,7 +134,8 @@ class _ModernUnloopPainter extends CustomPainter {
       final paint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = maxRadius * strokeScale
-        ..strokeCap = StrokeCap.butt // Use butt to prevent SweepGradient cap bleeding
+        ..strokeCap = StrokeCap
+            .butt // Use butt to prevent SweepGradient cap bleeding
         ..shader = gradient.createShader(rect);
 
       // Soft ambient glow using the middle gold color
@@ -154,7 +156,7 @@ class _ModernUnloopPainter extends CustomPainter {
       // Manually draw the circular caps to guarantee they have the exact correct color
       final startOffset = Offset(r * cos(0.0), r * sin(0.0));
       final endOffset = Offset(r * cos(sweep), r * sin(sweep));
-      
+
       final capRadius = (maxRadius * strokeScale) / 2;
       canvas.drawCircle(startOffset, capRadius, Paint()..color = startColor);
       canvas.drawCircle(endOffset, capRadius, Paint()..color = endColor);
