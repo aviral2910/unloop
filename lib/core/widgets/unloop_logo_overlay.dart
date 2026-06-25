@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -12,12 +13,9 @@ void showUnloopLogoOverlay(BuildContext context) {
     barrierDismissible: true,
     barrierLabel: 'Unloop Logo Overlay',
     barrierColor: Colors.black87,
-    transitionDuration: const Duration(milliseconds: 600),
+    transitionDuration: const Duration(milliseconds: 1500),
     transitionBuilder: (context, animation, secondaryAnimation, child) {
-      return FadeTransition(
-        opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-        child: child,
-      );
+      return ShatterTransition(animation: animation, child: child);
     },
   );
 }
@@ -27,39 +25,80 @@ class UnloopLogoOverlay extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 13-second cinematic sequence
+    // The last ring (Inner) finishes escaping at exactly 12.4 seconds.
+    // Setting this to 12600ms (12.6s) means the crack animation fully forms.
     final sequenceController = useAnimationController(
-      duration: const Duration(seconds: 13),
+      duration: const Duration(milliseconds: 12600),
     );
 
+    final inactivityTimer = useRef<Timer?>(null);
+
+    void triggerShatter() {
+      inactivityTimer.value?.cancel();
+      if (context.mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    }
+
     useEffect(() {
-      sequenceController.forward().then((_) {
-        if (context.mounted) {
-          Navigator.of(context).pop();
+      sequenceController.forward();
+
+      void listener(AnimationStatus status) {
+        if (status == AnimationStatus.completed) {
+          // Start 8-second inactivity timer once cracks are fully formed
+          inactivityTimer.value = Timer(const Duration(seconds: 8), () {
+            triggerShatter();
+          });
         }
-      });
-      return null;
+      }
+
+      sequenceController.addStatusListener(listener);
+
+      return () {
+        sequenceController.removeStatusListener(listener);
+        inactivityTimer.value?.cancel();
+      };
     }, const []);
 
     return Material(
       color: const Color(0xFF1A1A1A), // Matches background precisely
-      child: Center(
-        child: Hero(
-          tag: 'unloop_logo',
-          child: SizedBox(
-            width: 320,
-            height: 320,
-            child: AnimatedBuilder(
-              animation: sequenceController,
-              builder: (context, child) {
-                return CustomPaint(
-                  painter: _OverlayUnloopPainter(
-                    time: sequenceController.value * 13.0,
-                  ),
-                );
-              },
+      child: GestureDetector(
+        onTap: triggerShatter,
+        behavior: HitTestBehavior.opaque,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: AnimatedBuilder(
+                animation: sequenceController,
+                builder: (context, child) {
+                  return CustomPaint(
+                    painter: _CrackPainter(
+                      time: sequenceController.value * 12.6,
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
+            Center(
+              child: Hero(
+                tag: 'unloop_logo',
+                child: SizedBox(
+                  width: 320,
+                  height: 320,
+                  child: AnimatedBuilder(
+                    animation: sequenceController,
+                    builder: (context, child) {
+                      return CustomPaint(
+                        painter: _OverlayUnloopPainter(
+                          time: sequenceController.value * 12.6,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -138,7 +177,7 @@ class _OverlayUnloopPainter extends CustomPainter {
         return 0.0; // Frozen while straight laser is entering
 
       double dt = t - startSpinTime;
-      
+
       // Start immediately at 1.0x speed instead of 0.2x to remove the visual pause!
       if (dt < 4.0) {
         return 1.0 * dt + 0.625 * dt * dt;
@@ -160,7 +199,9 @@ class _OverlayUnloopPainter extends CustomPainter {
       if (time < introStart) continue;
 
       // Using Curves.linear so the laser doesn't decelerate and "pause" at the end of its entry
-      double introP = Curves.linear.transform(getProgress(time, introStart, introEnd));
+      double introP = Curves.linear.transform(
+        getProgress(time, introStart, introEnd),
+      );
       // Use easeOutCubic so the escape starts with HIGH velocity instead of ramping up slowly
       double outroP = Curves.easeOutCubic.transform(
         getProgress(time, outroStart, outroEnd),
@@ -367,4 +408,337 @@ class _OverlayUnloopPainter extends CustomPainter {
   bool shouldRepaint(covariant _OverlayUnloopPainter oldDelegate) {
     return oldDelegate.time != time;
   }
+}
+
+// ==========================================
+// SHATTER TRANSITION EFFECT
+// ==========================================
+
+class Shard {
+  final Path path;
+  final Offset center;
+  final Offset velocity;
+  final double angularVelocity;
+
+  Shard({
+    required this.path,
+    required this.center,
+    required this.velocity,
+    required this.angularVelocity,
+  });
+}
+
+class ShatterTransition extends StatefulWidget {
+  final Animation<double> animation;
+  final Widget child;
+
+  const ShatterTransition({
+    super.key,
+    required this.animation,
+    required this.child,
+  });
+
+  @override
+  State<ShatterTransition> createState() => _ShatterTransitionState();
+}
+
+List<Shard>? _cachedShards;
+Size? _cachedSize;
+
+List<Shard> generateSharedShards(Size size) {
+  if (_cachedShards != null && _cachedSize == size) {
+    return _cachedShards!;
+  }
+
+  final random = Random(
+    42,
+  ); // deterministic seed so it looks identical every time
+  final List<Shard> shards = [];
+
+  final center = Offset(size.width / 2, size.height / 2);
+  // Ensure radius covers the corners of the screen
+  final maxRadius =
+      sqrt(size.width * size.width + size.height * size.height) / 2 + 100;
+
+  final int numSlices = 16; // pizza slices
+  final int numRings = 6; // concentric shatter rings
+
+  List<List<Offset>> vertices = List.generate(numRings + 1, (r) {
+    if (r == 0) {
+      return List.generate(
+        numSlices,
+        (_) =>
+            center +
+            Offset(
+              (random.nextDouble() - 0.5) * 20,
+              (random.nextDouble() - 0.5) * 20,
+            ),
+      );
+    }
+    double radius = (r / numRings) * maxRadius;
+    return List.generate(numSlices, (s) {
+      double angle = (s / numSlices) * 2 * pi;
+      angle += (random.nextDouble() - 0.5) * (pi / numSlices);
+      double rDist = radius + (random.nextDouble() - 0.5) * (radius * 0.4);
+      return center + Offset(cos(angle), sin(angle)) * rDist;
+    });
+  });
+
+  for (int r = 0; r < numRings; r++) {
+    for (int s = 0; s < numSlices; s++) {
+      int nextS = (s + 1) % numSlices;
+
+      Offset p1 = vertices[r][s];
+      Offset p2 = vertices[r][nextS];
+      Offset p3 = vertices[r + 1][nextS];
+      Offset p4 = vertices[r + 1][s];
+
+      // Triangle 1
+      Path path1 = Path()
+        ..moveTo(p1.dx, p1.dy)
+        ..lineTo(p2.dx, p2.dy)
+        ..lineTo(p3.dx, p3.dy)
+        ..close();
+      Offset c1 = Offset(
+        (p1.dx + p2.dx + p3.dx) / 3,
+        (p1.dy + p2.dy + p3.dy) / 3,
+      );
+      Offset v1 = c1 - center;
+      double dist1 = v1.distance;
+      v1 = dist1 > 0
+          ? (v1 / dist1) * (300 + random.nextDouble() * 800)
+          : Offset.zero;
+
+      shards.add(
+        Shard(
+          path: path1,
+          center: c1,
+          velocity: v1,
+          angularVelocity: (random.nextDouble() - 0.5) * 6 * pi,
+        ),
+      );
+
+      // Triangle 2
+      Path path2 = Path()
+        ..moveTo(p1.dx, p1.dy)
+        ..lineTo(p3.dx, p3.dy)
+        ..lineTo(p4.dx, p4.dy)
+        ..close();
+      Offset c2 = Offset(
+        (p1.dx + p3.dx + p4.dx) / 3,
+        (p1.dy + p3.dy + p4.dy) / 3,
+      );
+      Offset v2 = c2 - center;
+      double dist2 = v2.distance;
+      v2 = dist2 > 0
+          ? (v2 / dist2) * (300 + random.nextDouble() * 800)
+          : Offset.zero;
+
+      shards.add(
+        Shard(
+          path: path2,
+          center: c2,
+          velocity: v2,
+          angularVelocity: (random.nextDouble() - 0.5) * 6 * pi,
+        ),
+      );
+    }
+  }
+
+  _cachedSize = size;
+  _cachedShards = shards;
+  return shards;
+}
+
+class _ShatterTransitionState extends State<ShatterTransition> {
+  List<Shard>? _shards;
+  Size? _size;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: widget.animation,
+      builder: (context, child) {
+        if (widget.animation.status == AnimationStatus.forward ||
+            widget.animation.status == AnimationStatus.completed) {
+          // Push transition: fast fade in (complete by 40% of the 1500ms duration = 600ms)
+          final pushOpacity = (widget.animation.value / 0.4).clamp(0.0, 1.0);
+          return Opacity(opacity: pushOpacity, child: widget.child);
+        }
+
+        // Pop transition: Shatter effect!
+        final progress = 1.0 - widget.animation.value;
+        if (progress == 0.0) return widget.child;
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final size = Size(constraints.maxWidth, constraints.maxHeight);
+            if (_shards == null || _size != size) {
+              _size = size;
+              _shards = generateSharedShards(size);
+            }
+            return CustomPaint(
+              size: size,
+              painter: _ShatterPainter(shards: _shards!, progress: progress),
+            );
+          },
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+class _ShatterPainter extends CustomPainter {
+  final List<Shard> shards;
+  final double progress;
+
+  _ShatterPainter({required this.shards, required this.progress});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fillPaint = Paint()
+      ..color = const Color(0xFF1A1A1A)
+      ..style = PaintingStyle.fill;
+
+    // Fade out the gold edge highlights as they fall
+    final edgeOpacity = (1.0 - progress).clamp(0.0, 1.0) * 0.8;
+    final strokePaint = Paint()
+      ..color = const Color(0xFFC5832B).withValues(alpha: edgeOpacity)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+
+    double time = progress * 1.5;
+
+    for (final shard in shards) {
+      canvas.save();
+      // Apply outward velocity + gravity (falling down)
+      Offset currentCenter =
+          shard.center + shard.velocity * time + Offset(0, 2000 * time * time);
+
+      canvas.translate(currentCenter.dx, currentCenter.dy);
+      canvas.rotate(shard.angularVelocity * time);
+
+      // Optional: shrink shards slightly as they fall to simulate depth
+      double scale = (1.0 - progress * 0.3).clamp(0.0, 1.0);
+      canvas.scale(scale);
+
+      canvas.translate(-shard.center.dx, -shard.center.dy);
+
+      canvas.drawPath(shard.path, fillPaint);
+
+      // Only draw the golden glass edges once it starts shattering
+      if (progress > 0.01) {
+        canvas.drawPath(shard.path, strokePaint);
+      }
+
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ShatterPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
+
+// ==========================================
+// BACKGROUND CRACK PAINTER
+// ==========================================
+class _CrackPainter extends CustomPainter {
+  final double time;
+
+  _CrackPainter({required this.time});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shards = generateSharedShards(size);
+    final center = Offset(size.width / 2, size.height / 2);
+
+    // Start cracks earlier and make them grow slower (over 1.5s instead of 0.5s)
+    // Event 1: starts at 8.0s
+    double i1 = (time - 8.0).clamp(0.0, 1.5) / 1.5;
+    // Event 2: starts at 9.0s
+    double i2 = (time - 9.0).clamp(0.0, 1.5) / 1.5;
+    // Event 3: starts at 10.0s
+    double i3 = (time - 10.0).clamp(0.0, 1.5) / 1.5;
+
+    if (i1 == 0.0) return;
+
+    // First cracks start white, then slowly turn gold when Event 2 happens
+    final color1 = Color.lerp(
+      const ui.Color.fromARGB(106, 124, 123, 123),
+      const ui.Color.fromARGB(77, 51, 33, 11),
+      i2,
+    )!;
+    final color2 = const ui.Color.fromARGB(84, 73, 48, 14);
+    final color3 = const Color(0xFFC5832B).withValues(alpha: 1);
+
+    final maxDist = size.height / 1.5;
+
+    for (int i = 0; i < shards.length; i++) {
+      final shard = shards[i];
+
+      // Determine which slice this shard belongs to.
+      // numSlices = 16, so there are 32 triangles per ring.
+      int sliceIndex = (i % 32) ~/ 2;
+
+      // Pseudo-random but well-distributed assignment of slices to 3 events
+      // 0 = Event 1 (4 slices), 1 = Event 2 (4 slices), 2 = Event 3 (8 slices)
+      final sliceGroups = const [
+        0,
+        2,
+        1,
+        2,
+        0,
+        2,
+        1,
+        2,
+        1,
+        0,
+        2,
+        2,
+        0,
+        2,
+        1,
+        2,
+      ];
+      int group = sliceGroups[sliceIndex % 16];
+
+      double shardIntensity = 0.0;
+      Color shardColor = color1;
+
+      if (group == 0) {
+        shardIntensity = i1;
+        shardColor = color1;
+      } else if (group == 1) {
+        shardIntensity = i2;
+        shardColor = color2;
+      } else {
+        shardIntensity = i3;
+        shardColor = color3;
+      }
+
+      if (shardIntensity > 0.0) {
+        double distFromCenter = (shard.center - center).distance;
+        double normalizedDist = distFromCenter / maxDist;
+
+        if (shardIntensity > normalizedDist) {
+          // Opacity fades out towards the leading tip of the crack
+          double localOpacity =
+              ((shardIntensity - normalizedDist) * 2.0).clamp(0.0, 1.0) * 0.8;
+
+          final p = Paint()
+            ..color = shardColor.withValues(alpha: localOpacity)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5;
+
+          canvas.drawPath(shard.path, p);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CrackPainter oldDelegate) =>
+      oldDelegate.time != time;
 }
