@@ -27,21 +27,17 @@ class UnloopLogoOverlay extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Animation controller for continuous rotation
-    final rotationController = useAnimationController(
-      duration: const Duration(seconds: 24), // Slow majestic rotation
-    );
-
-    // Intro sequence: drawing the rings one by one
-    final introController = useAnimationController(
-      duration: const Duration(
-        milliseconds: 8000,
-      ), // 8.0s total intro for a majestic feel
+    // 14-second cinematic sequence
+    final sequenceController = useAnimationController(
+      duration: const Duration(seconds: 14), 
     );
 
     useEffect(() {
-      rotationController.repeat();
-      introController.forward();
+      sequenceController.forward().then((_) {
+        if (context.mounted) {
+          Navigator.of(context).pop();
+        }
+      });
       return null;
     }, const []);
 
@@ -54,15 +50,11 @@ class UnloopLogoOverlay extends HookWidget {
             width: 320,
             height: 320,
             child: AnimatedBuilder(
-              animation: Listenable.merge([
-                rotationController,
-                introController,
-              ]),
+              animation: sequenceController,
               builder: (context, child) {
                 return CustomPaint(
                   painter: _OverlayUnloopPainter(
-                    progress: rotationController.value,
-                    introProgress: introController.value,
+                    time: sequenceController.value * 14.0, // Absolute time in seconds
                   ),
                 );
               },
@@ -78,61 +70,85 @@ class _FlipYGradientTransform extends GradientTransform {
   const _FlipYGradientTransform();
   @override
   Matrix4? transform(Rect bounds, {TextDirection? textDirection}) {
-    return Matrix4.identity()..scale(1.0, -1.0, 1.0);
+    return Matrix4.diagonal3Values(1.0, -1.0, 1.0);
   }
 }
 
 class _OverlayUnloopPainter extends CustomPainter {
-  final double progress;
-  final double introProgress;
+  final double time;
 
-  _OverlayUnloopPainter({required this.progress, required this.introProgress});
+  _OverlayUnloopPainter({required this.time});
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final maxRadius = min(size.width, size.height) / 2;
 
-    // Ordered from innermost to outermost so outer lines draw over inner lines
+    const baseRotationDuration = 12.0;
+
     final rings = [
       {
         'radius': 0.35, // INNER
         'introStart': 0.0,
-        'introEnd': 0.33,
+        'introEnd': 1.5,
+        'outroStart': 11.0,
+        'outroEnd': 12.5,
         'targetSweep': 1.85 * pi,
         'speed': 3.0,
-        'offset': 0.0,
+        'offset': 1.15 * pi,
         'stroke': 0.08,
       },
       {
         'radius': 0.60, // MIDDLE
-        'introStart': 0.33,
-        'introEnd': 0.66,
-        'targetSweep': 1.75 * pi,
+        'introStart': 0.5,
+        'introEnd': 2.0,
+        'outroStart': 10.0,
+        'outroEnd': 11.5,
+        'targetSweep': 1.65 * pi,
         'speed': -2.0,
-        'offset': pi / 2,
-        'stroke': 0.06,
+        'offset': 1.0 * pi,
+        'stroke': 0.07,
       },
       {
         'radius': 0.85, // OUTER
-        'introStart': 0.66,
-        'introEnd': 1.0,
-        'targetSweep': 1.65 * pi,
+        'introStart': 1.0,
+        'introEnd': 2.5,
+        'outroStart': 9.0,
+        'outroEnd': 10.5,
+        'targetSweep': 1.45 * pi,
         'speed': 1.0,
-        'offset': pi,
+        'offset': 0.55 * pi,
         'stroke': 0.05,
       },
     ];
 
+    double getProgress(double global, double start, double end) {
+      return ((global - start) / (end - start)).clamp(0.0, 1.0);
+    }
+
+    double getRotTime(double t) {
+      // Phase 1: 0 to 3s -> Frozen (forming the loop)
+      if (t < 3.0) return 0.0;
+      // Phase 2: 3 to 9s -> Speeding up (Acceleration up to 5x momentum)
+      if (t < 9.0) {
+        double dt = t - 3.0;
+        return dt + 0.333333 * dt * dt; 
+      }
+      // Phase 3: 9s+ -> Escaping at max velocity
+      double dt = t - 9.0;
+      return 18.0 + 5.0 * dt; 
+    }
+
     for (final ring in rings) {
       final introStart = ring['introStart'] as double;
       final introEnd = ring['introEnd'] as double;
+      final outroStart = ring['outroStart'] as double;
+      final outroEnd = ring['outroEnd'] as double;
 
-      double ringIntro = (introProgress - introStart) / (introEnd - introStart);
-      ringIntro = ringIntro.clamp(0.0, 1.0);
-      ringIntro = Curves.easeInOutCubic.transform(ringIntro);
+      if (time < introStart) continue;
 
-      if (ringIntro <= 0.0) continue; // Don't draw if not started
+      double introP = Curves.easeOutCubic.transform(getProgress(time, introStart, introEnd));
+      double outroP = Curves.easeInCubic.transform(getProgress(time, outroStart, outroEnd));
 
       final r = maxRadius * (ring['radius'] as double);
       final targetSweep = ring['targetSweep'] as double;
@@ -140,54 +156,52 @@ class _OverlayUnloopPainter extends CustomPainter {
       final offsetAngle = ring['offset'] as double;
       final strokeScale = ring['stroke'] as double;
 
+      const incomingLength = 1000.0; 
+      const outgoingLength = 1500.0; 
+      final arcLength = r * targetSweep;
+      final totalLength = incomingLength + arcLength;
+      
+      final headDistance = introP * totalLength + outroP * outgoingLength;
+      final trueTail = headDistance - arcLength; 
+
+      if (trueTail >= totalLength + outgoingLength) continue;
+
       final rect = Rect.fromCircle(center: Offset.zero, radius: r);
 
       const tailColor = Color(0xFFC5832B);
       const middleColor = Color(0xFFFFD700);
       const headColor = Color(0xFFFFF8DC);
 
-      // Map gradient exactly to currentSweep
       final maxW = maxRadius * strokeScale;
+      
       final tailFadeColor = tailColor.withValues(alpha: 0.0);
-
-      final gradient = SweepGradient(
-        startAngle: 0.0,
-        endAngle: targetSweep,
-        colors: [tailFadeColor, tailColor, middleColor, headColor],
-        stops: const [0.0, 0.2, 0.6, 1.0],
-        transform: speed < 0 ? const _FlipYGradientTransform() : null,
-      );
-
-      Color getGradientColorAtT(double t) {
-        t = t.clamp(0.0, 1.0);
-        if (t <= 0.2) return Color.lerp(tailFadeColor, tailColor, t / 0.2)!;
-        if (t <= 0.6)
-          return Color.lerp(tailColor, middleColor, (t - 0.2) / 0.4)!;
-        return Color.lerp(middleColor, headColor, (t - 0.6) / 0.4)!;
-      }
-
-      // Path math for laser approaching and forming ring tangentially
-      const incomingLength = 400.0;
-      const cometLength = 300.0;
-      final arcLength = r * targetSweep;
-      final totalLength = incomingLength + arcLength;
-
-      final headDistance = ringIntro * totalLength;
-      final tailDistance = min(
-        incomingLength,
-        max(0.0, headDistance - cometLength),
-      );
+      final colorsList = [tailFadeColor, tailColor, middleColor, headColor];
+      final stopsList = const [0.0, 0.2, 0.6, 1.0];
 
       Offset getPositionForDistance(double d) {
-        if (d <= incomingLength) return Offset(r, -incomingLength + d);
-        double a = (d - incomingLength) / r;
-        return Offset(r * cos(a), r * sin(a));
+        if (d <= incomingLength) {
+          return Offset(r, d - incomingLength);
+        }
+        if (d <= totalLength) {
+          double a = (d - incomingLength) / r;
+          return Offset(r * cos(a), r * sin(a));
+        }
+        double outD = d - totalLength;
+        double a = targetSweep;
+        Offset P = Offset(r * cos(a), r * sin(a));
+        Offset V = Offset(-sin(a), cos(a));
+        return P + V * outD;
       }
 
       Offset getNormalForDistance(double d) {
-        if (d <= incomingLength) return const Offset(1.0, 0.0);
-        double a = (d - incomingLength) / r;
-        return Offset(cos(a), sin(a));
+        if (d <= incomingLength) {
+          return const Offset(1.0, 0.0);
+        }
+        if (d <= totalLength) {
+          double a = (d - incomingLength) / r;
+          return Offset(cos(a), sin(a));
+        }
+        return Offset(cos(targetSweep), sin(targetSweep));
       }
 
       Path buildTaperedPolygon(double startD, double endD) {
@@ -196,26 +210,22 @@ class _OverlayUnloopPainter extends CustomPainter {
 
         int steps = max(2, ((endD - startD) / 5).ceil());
 
-        // Outer edge
         for (int i = 0; i <= steps; i++) {
           double d = startD + (endD - startD) * (i / steps);
-          double t = (d - tailDistance) / max(0.1, headDistance - tailDistance);
+          double t = (d - trueTail) / arcLength;
           double w = maxW * pow(t.clamp(0.0, 1.0), 0.8);
 
           Offset p = getPositionForDistance(d);
           Offset n = getNormalForDistance(d);
           Offset outerPoint = p + n * (w / 2);
 
-          if (i == 0)
-            path.moveTo(outerPoint.dx, outerPoint.dy);
-          else
-            path.lineTo(outerPoint.dx, outerPoint.dy);
+          if (i == 0) path.moveTo(outerPoint.dx, outerPoint.dy);
+          else path.lineTo(outerPoint.dx, outerPoint.dy);
         }
 
-        // Inner edge
         for (int i = steps; i >= 0; i--) {
           double d = startD + (endD - startD) * (i / steps);
-          double t = (d - tailDistance) / max(0.1, headDistance - tailDistance);
+          double t = (d - trueTail) / arcLength;
           double w = maxW * pow(t.clamp(0.0, 1.0), 0.8);
 
           Offset p = getPositionForDistance(d);
@@ -231,63 +241,89 @@ class _OverlayUnloopPainter extends CustomPainter {
 
       canvas.save();
       canvas.translate(center.dx, center.dy);
-      final actualOffset = speed < 0 ? -offsetAngle : offsetAngle;
-      canvas.rotate((progress * 2 * pi * speed) + actualOffset);
 
-      // Flip drawing direction if the ring spins counter-clockwise
+      final tRot = getRotTime(min(time, outroStart));
+      final actualOffset = speed < 0 ? -offsetAngle : offsetAngle;
+      canvas.rotate(((tRot / baseRotationDuration) * 2 * pi * speed) + actualOffset);
+
       if (speed < 0) {
         canvas.scale(1.0, -1.0);
       }
 
-      // Draw continuous glow
-      final fullPoly = buildTaperedPolygon(tailDistance, headDistance);
-      final glowPaint = Paint()
-        ..style = PaintingStyle.fill
-        ..color = middleColor.withValues(alpha: 0.2)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16.0);
-      canvas.drawPath(fullPoly, glowPaint);
+      if (headDistance > trueTail) {
+        final fullPoly = buildTaperedPolygon(trueTail, headDistance);
+        final glowPaint = Paint()
+          ..style = PaintingStyle.fill
+          ..color = middleColor.withValues(alpha: 0.2)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16.0);
+        canvas.drawPath(fullPoly, glowPaint);
+      }
 
-      // Split rendering for solid colors
-      final straightTail = min(incomingLength, tailDistance);
-      final straightHead = min(incomingLength, headDistance);
-      final arcTail = max(0.0, tailDistance - incomingLength);
-      final arcHead = max(0.0, headDistance - incomingLength);
+      final inTail = min(incomingLength, trueTail);
+      final inHead = min(incomingLength, headDistance);
 
-      // Straight part (LinearGradient)
-      if (straightHead > straightTail) {
-        final straightPoly = buildTaperedPolygon(straightTail, straightHead);
-        double tStart =
-            (straightTail - tailDistance) /
-            max(0.1, headDistance - tailDistance);
-        double tEnd =
-            (straightHead - tailDistance) /
-            max(0.1, headDistance - tailDistance);
+      final arcTail = min(totalLength, max(incomingLength, trueTail));
+      final arcHead = min(totalLength, max(incomingLength, headDistance));
 
+      final outTail = min(totalLength + outgoingLength, max(totalLength, trueTail));
+      final outHead = min(totalLength + outgoingLength, max(totalLength, headDistance));
+
+      if (inHead > inTail) {
+        final poly = buildTaperedPolygon(inTail, inHead);
+        Offset getIncomingVirtualPos(double d) {
+          return Offset(r, d - incomingLength);
+        }
         final paint = Paint()
           ..style = PaintingStyle.fill
           ..shader = ui.Gradient.linear(
-            Offset(r, -incomingLength + straightTail),
-            Offset(r, -incomingLength + straightHead),
-            [getGradientColorAtT(tStart), getGradientColorAtT(tEnd)],
+            getIncomingVirtualPos(trueTail),
+            getIncomingVirtualPos(headDistance),
+            colorsList,
+            stopsList,
           );
-        canvas.drawPath(straightPoly, paint);
+        canvas.drawPath(poly, paint);
       }
 
-      // Arc part (SweepGradient)
       if (arcHead > arcTail) {
-        final arcPoly = buildTaperedPolygon(
-          arcTail + incomingLength,
-          arcHead + incomingLength,
-        );
+        final poly = buildTaperedPolygon(arcTail, arcHead);
+        final arcStartAngle = (trueTail - incomingLength) / r;
+        final arcEndAngle = (headDistance - incomingLength) / r;
         final paint = Paint()
           ..style = PaintingStyle.fill
-          ..shader = gradient.createShader(rect);
-        canvas.drawPath(arcPoly, paint);
+          ..shader = SweepGradient(
+            startAngle: arcStartAngle,
+            endAngle: max(arcStartAngle + 0.001, arcEndAngle),
+            colors: colorsList,
+            stops: stopsList,
+            transform: speed < 0 ? const _FlipYGradientTransform() : null,
+          ).createShader(rect);
+        canvas.drawPath(poly, paint);
       }
 
-      // Draw head cap circle
-      final headPos = getPositionForDistance(headDistance);
-      canvas.drawCircle(headPos, maxW / 2, Paint()..color = headColor);
+      if (outHead > outTail) {
+        final poly = buildTaperedPolygon(outTail, outHead);
+        Offset getOutgoingVirtualPos(double d) {
+          double outD = d - totalLength;
+          double a = targetSweep;
+          Offset P = Offset(r * cos(a), r * sin(a));
+          Offset V = Offset(-sin(a), cos(a));
+          return P + V * outD;
+        }
+        final paint = Paint()
+          ..style = PaintingStyle.fill
+          ..shader = ui.Gradient.linear(
+            getOutgoingVirtualPos(trueTail),
+            getOutgoingVirtualPos(headDistance),
+            colorsList,
+            stopsList,
+          );
+        canvas.drawPath(poly, paint);
+      }
+
+      if (headDistance > trueTail) {
+        final headPos = getPositionForDistance(headDistance);
+        canvas.drawCircle(headPos, maxW / 2, Paint()..color = headColor);
+      }
 
       canvas.restore();
     }
@@ -295,7 +331,6 @@ class _OverlayUnloopPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _OverlayUnloopPainter oldDelegate) {
-    return oldDelegate.progress != progress ||
-        oldDelegate.introProgress != introProgress;
+    return oldDelegate.time != time;
   }
 }
