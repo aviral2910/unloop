@@ -29,7 +29,7 @@ class UnloopLogoOverlay extends HookWidget {
   Widget build(BuildContext context) {
     // 13-second cinematic sequence
     final sequenceController = useAnimationController(
-      duration: const Duration(seconds: 13), 
+      duration: const Duration(seconds: 13),
     );
 
     useEffect(() {
@@ -54,7 +54,7 @@ class UnloopLogoOverlay extends HookWidget {
               builder: (context, child) {
                 return CustomPaint(
                   painter: _OverlayUnloopPainter(
-                    time: sequenceController.value * 13.0, 
+                    time: sequenceController.value * 13.0,
                   ),
                 );
               },
@@ -77,6 +77,13 @@ class _FlipYGradientTransform extends GradientTransform {
 class _OverlayUnloopPainter extends CustomPainter {
   final double time;
 
+  // ==========================================
+  // TWEAKABLE CONSTANTS
+  // ==========================================
+
+  // The physical distance the laser travels when escaping.
+  static const double escapeDistance = 1500.0;
+
   _OverlayUnloopPainter({required this.time});
 
   @override
@@ -90,34 +97,34 @@ class _OverlayUnloopPainter extends CustomPainter {
       {
         'radius': 0.35, // INNER
         'introStart': 0.0,
-        'introEnd': 1.5,
+        'entryDuration':
+            2.5, // <--- Tweak: Increase to make the laser enter slower
         'outroStart': 10.5,
-        'outroEnd': 11.3,
+        'escapeDuration': 1.9,
         'targetSweep': 1.85 * pi,
-        'speed': 3.0,
-        'offset': 0.3021 * pi,
+        'spinSpeed': 4.5, // <--- Tweak: Adjust INNER ring rotation speed here
         'stroke': 0.08,
       },
       {
         'radius': 0.60, // MIDDLE
         'introStart': 0.5,
-        'introEnd': 2.0,
+        'entryDuration':
+            3.0, // <--- Tweak: Increase to make the laser enter slower
         'outroStart': 10.0,
-        'outroEnd': 10.8,
+        'escapeDuration': 1.5,
         'targetSweep': 1.65 * pi,
-        'speed': -2.0,
-        'offset': 0.4181 * pi,
+        'spinSpeed': -4.0, // <--- Tweak: Adjust MIDDLE ring rotation speed here
         'stroke': 0.07,
       },
       {
         'radius': 0.85, // OUTER
         'introStart': 1.0,
-        'introEnd': 2.5,
+        'entryDuration':
+            3.5, // <--- Tweak: Increase to make the laser enter slower
         'outroStart': 9.5,
-        'outroEnd': 10.3,
+        'escapeDuration': 1.2,
         'targetSweep': 1.45 * pi,
-        'speed': 1.0,
-        'offset': 1.9341 * pi,
+        'spinSpeed': 5.0, // <--- Tweak: Adjust OUTER ring rotation speed here
         'stroke': 0.05,
       },
     ];
@@ -127,45 +134,60 @@ class _OverlayUnloopPainter extends CustomPainter {
     }
 
     double getRotTimeForRing(double t, double startSpinTime) {
-      if (t <= startSpinTime) return 0.0; // Frozen while straight laser is entering
-      
+      if (t <= startSpinTime)
+        return 0.0; // Frozen while straight laser is entering
+
       double dt = t - startSpinTime;
-      // Acceleration phase (over 7 seconds)
-      // Initial slow speed (0.2x) ramps up to high speed (6.0x)
-      if (dt < 7.0) {
-        return 0.2 * dt + 0.4142 * dt * dt;
+      // Acceleration phase (over 5 seconds instead of 7)
+      // This ensures they spin at MAX SPEED for a few seconds WHILE STILL IN THE RING before escaping!
+      if (dt < 5.0) {
+        return 0.2 * dt + 0.725 * dt * dt;
       }
       // Max speed constant phase
-      double dtAfter = dt - 7.0;
-      return 21.6958 + 6.0 * dtAfter;
+      double dtAfter = dt - 5.0;
+      return 12.4 + 6.0 * dtAfter;
     }
 
     for (final ring in rings) {
       final introStart = ring['introStart'] as double;
-      final introEnd = ring['introEnd'] as double;
+      final entryDuration = ring['entryDuration'] as double;
+      final introEnd = introStart + entryDuration;
+
       final outroStart = ring['outroStart'] as double;
-      final outroEnd = ring['outroEnd'] as double;
+      final escapeDuration = ring['escapeDuration'] as double;
+      final outroEnd = outroStart + escapeDuration;
 
       if (time < introStart) continue;
 
-      double introP = Curves.easeOutCubic.transform(getProgress(time, introStart, introEnd));
-      double outroP = Curves.easeInCubic.transform(getProgress(time, outroStart, outroEnd));
+      double introP = Curves.easeOutCubic.transform(
+        getProgress(time, introStart, introEnd),
+      );
+      // Use easeOutCubic so the escape starts with HIGH velocity instead of ramping up slowly
+      double outroP = Curves.easeOutCubic.transform(
+        getProgress(time, outroStart, outroEnd),
+      );
 
       final r = maxRadius * (ring['radius'] as double);
       final targetSweep = ring['targetSweep'] as double;
-      final speed = ring['speed'] as double;
-      final offsetAngle = ring['offset'] as double;
+      final speed = ring['spinSpeed'] as double;
       final strokeScale = ring['stroke'] as double;
 
-      const incomingLength = 1000.0; 
-      const outgoingLength = 1500.0; 
+      // Dynamically calculate the starting offset angle so that no matter how you tweak the speeds,
+      // the laser will ALWAYS escape perfectly straight upwards!
+      final tRotAtEscape = getRotTimeForRing(outroStart, introEnd);
+      final rotAdded = (tRotAtEscape / baseRotationDuration) * 2 * pi * speed;
+      final offsetAngle = speed > 0
+          ? (pi - targetSweep - rotAdded)
+          : (rotAdded - targetSweep);
+
+      const incomingLength = 1000.0;
       final arcLength = r * targetSweep;
       final totalLength = incomingLength + arcLength;
-      
-      final headDistance = introP * totalLength + outroP * outgoingLength;
-      final trueTail = headDistance - arcLength; 
 
-      if (trueTail >= totalLength + outgoingLength) continue;
+      final headDistance = introP * totalLength + outroP * escapeDistance;
+      final trueTail = headDistance - arcLength;
+
+      if (trueTail >= totalLength + escapeDistance) continue;
 
       final rect = Rect.fromCircle(center: Offset.zero, radius: r);
 
@@ -174,7 +196,7 @@ class _OverlayUnloopPainter extends CustomPainter {
       const headColor = Color(0xFFFFF8DC);
 
       final maxW = maxRadius * strokeScale;
-      
+
       final tailFadeColor = tailColor.withValues(alpha: 0.0);
       final colorsList = [tailFadeColor, tailColor, middleColor, headColor];
       final stopsList = const [0.0, 0.2, 0.6, 1.0];
@@ -220,8 +242,10 @@ class _OverlayUnloopPainter extends CustomPainter {
           Offset n = getNormalForDistance(d);
           Offset outerPoint = p + n * (w / 2);
 
-          if (i == 0) path.moveTo(outerPoint.dx, outerPoint.dy);
-          else path.lineTo(outerPoint.dx, outerPoint.dy);
+          if (i == 0)
+            path.moveTo(outerPoint.dx, outerPoint.dy);
+          else
+            path.lineTo(outerPoint.dx, outerPoint.dy);
         }
 
         for (int i = steps; i >= 0; i--) {
@@ -245,7 +269,9 @@ class _OverlayUnloopPainter extends CustomPainter {
 
       final tRot = getRotTimeForRing(min(time, outroStart), introEnd);
       final actualOffset = speed < 0 ? -offsetAngle : offsetAngle;
-      canvas.rotate(((tRot / baseRotationDuration) * 2 * pi * speed) + actualOffset);
+      canvas.rotate(
+        ((tRot / baseRotationDuration) * 2 * pi * speed) + actualOffset,
+      );
 
       if (speed < 0) {
         canvas.scale(1.0, -1.0);
@@ -266,14 +292,21 @@ class _OverlayUnloopPainter extends CustomPainter {
       final arcTail = min(totalLength, max(incomingLength, trueTail));
       final arcHead = min(totalLength, max(incomingLength, headDistance));
 
-      final outTail = min(totalLength + outgoingLength, max(totalLength, trueTail));
-      final outHead = min(totalLength + outgoingLength, max(totalLength, headDistance));
+      final outTail = min(
+        totalLength + escapeDistance,
+        max(totalLength, trueTail),
+      );
+      final outHead = min(
+        totalLength + escapeDistance,
+        max(totalLength, headDistance),
+      );
 
       if (inHead > inTail) {
         final poly = buildTaperedPolygon(inTail, inHead);
         Offset getIncomingVirtualPos(double d) {
           return Offset(r, d - incomingLength);
         }
+
         final paint = Paint()
           ..style = PaintingStyle.fill
           ..shader = ui.Gradient.linear(
@@ -310,6 +343,7 @@ class _OverlayUnloopPainter extends CustomPainter {
           Offset V = Offset(-sin(a), cos(a));
           return P + V * outD;
         }
+
         final paint = Paint()
           ..style = PaintingStyle.fill
           ..shader = ui.Gradient.linear(
