@@ -69,7 +69,7 @@ class _FlipYGradientTransform extends GradientTransform {
   const _FlipYGradientTransform();
   @override
   Matrix4? transform(Rect bounds, {TextDirection? textDirection}) {
-    return Matrix4.identity()..scale(1.0, -1.0, 1.0);
+    return Matrix4.diagonal3Values(1.0, -1.0, 1.0);
   }
 }
 
