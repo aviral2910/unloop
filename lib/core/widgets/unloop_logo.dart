@@ -69,7 +69,7 @@ class _FlipYGradientTransform extends GradientTransform {
   const _FlipYGradientTransform();
   @override
   Matrix4? transform(Rect bounds, {TextDirection? textDirection}) {
-    return Matrix4.diagonal3Values(1.0, -1.0, 1.0);
+    return Matrix4.identity()..scale(1.0, -1.0, 1.0);
   }
 }
 
@@ -125,14 +125,17 @@ class _ModernUnloopPainter extends CustomPainter {
       const tailColor = Color(0xFFC5832B);
       const middleColor = Color(0xFFFFD700);
       const headColor = Color(0xFFFFF8DC);
+
       final tailFadeColor = tailColor.withValues(alpha: 0.0);
+      final colorsList = [tailFadeColor, tailColor, middleColor, headColor];
+      final stopsList = const [0.0, 0.2, 0.6, 1.0];
 
       // Fading gradient (tail is always at 0, head is at sweep)
       final gradient = SweepGradient(
         startAngle: 0.0,
         endAngle: sweep,
-        colors: [tailFadeColor, tailColor, middleColor, headColor],
-        stops: const [0.0, 0.2, 0.6, 1.0],
+        colors: colorsList,
+        stops: stopsList,
         transform: speed < 0 ? const _FlipYGradientTransform() : null,
       );
 
@@ -141,7 +144,7 @@ class _ModernUnloopPainter extends CustomPainter {
       // Build a perfect mathematically tapered path (comet shape)
       final path = Path();
       const steps = 60;
-      
+
       // Outer edge
       for (int i = 0; i <= steps; i++) {
         final t = i / steps;
@@ -168,7 +171,9 @@ class _ModernUnloopPainter extends CustomPainter {
 
       final paint = Paint()
         ..style = PaintingStyle.fill
-        ..shader = gradient.createShader(Rect.fromCircle(center: Offset.zero, radius: r));
+        ..shader = gradient.createShader(
+          Rect.fromCircle(center: Offset.zero, radius: r),
+        );
 
       final glowPaint = Paint()
         ..style = PaintingStyle.fill

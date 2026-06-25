@@ -27,9 +27,9 @@ class UnloopLogoOverlay extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 14-second cinematic sequence
+    // 13-second cinematic sequence
     final sequenceController = useAnimationController(
-      duration: const Duration(seconds: 14), 
+      duration: const Duration(seconds: 13), 
     );
 
     useEffect(() {
@@ -54,7 +54,7 @@ class UnloopLogoOverlay extends HookWidget {
               builder: (context, child) {
                 return CustomPaint(
                   painter: _OverlayUnloopPainter(
-                    time: sequenceController.value * 14.0, // Absolute time in seconds
+                    time: sequenceController.value * 13.0, 
                   ),
                 );
               },
@@ -91,11 +91,11 @@ class _OverlayUnloopPainter extends CustomPainter {
         'radius': 0.35, // INNER
         'introStart': 0.0,
         'introEnd': 1.5,
-        'outroStart': 11.0,
-        'outroEnd': 12.5,
+        'outroStart': 10.5,
+        'outroEnd': 11.3,
         'targetSweep': 1.85 * pi,
         'speed': 3.0,
-        'offset': 1.15 * pi,
+        'offset': 0.3021 * pi,
         'stroke': 0.08,
       },
       {
@@ -103,21 +103,21 @@ class _OverlayUnloopPainter extends CustomPainter {
         'introStart': 0.5,
         'introEnd': 2.0,
         'outroStart': 10.0,
-        'outroEnd': 11.5,
+        'outroEnd': 10.8,
         'targetSweep': 1.65 * pi,
         'speed': -2.0,
-        'offset': 1.0 * pi,
+        'offset': 0.4181 * pi,
         'stroke': 0.07,
       },
       {
         'radius': 0.85, // OUTER
         'introStart': 1.0,
         'introEnd': 2.5,
-        'outroStart': 9.0,
-        'outroEnd': 10.5,
+        'outroStart': 9.5,
+        'outroEnd': 10.3,
         'targetSweep': 1.45 * pi,
         'speed': 1.0,
-        'offset': 0.55 * pi,
+        'offset': 1.9341 * pi,
         'stroke': 0.05,
       },
     ];
@@ -126,17 +126,18 @@ class _OverlayUnloopPainter extends CustomPainter {
       return ((global - start) / (end - start)).clamp(0.0, 1.0);
     }
 
-    double getRotTime(double t) {
-      // Phase 1: 0 to 3s -> Frozen (forming the loop)
-      if (t < 3.0) return 0.0;
-      // Phase 2: 3 to 9s -> Speeding up (Acceleration up to 5x momentum)
-      if (t < 9.0) {
-        double dt = t - 3.0;
-        return dt + 0.333333 * dt * dt; 
+    double getRotTimeForRing(double t, double startSpinTime) {
+      if (t <= startSpinTime) return 0.0; // Frozen while straight laser is entering
+      
+      double dt = t - startSpinTime;
+      // Acceleration phase (over 7 seconds)
+      // Initial slow speed (0.2x) ramps up to high speed (6.0x)
+      if (dt < 7.0) {
+        return 0.2 * dt + 0.4142 * dt * dt;
       }
-      // Phase 3: 9s+ -> Escaping at max velocity
-      double dt = t - 9.0;
-      return 18.0 + 5.0 * dt; 
+      // Max speed constant phase
+      double dtAfter = dt - 7.0;
+      return 21.6958 + 6.0 * dtAfter;
     }
 
     for (final ring in rings) {
@@ -242,7 +243,7 @@ class _OverlayUnloopPainter extends CustomPainter {
       canvas.save();
       canvas.translate(center.dx, center.dy);
 
-      final tRot = getRotTime(min(time, outroStart));
+      final tRot = getRotTimeForRing(min(time, outroStart), introEnd);
       final actualOffset = speed < 0 ? -offsetAngle : offsetAngle;
       canvas.rotate(((tRot / baseRotationDuration) * 2 * pi * speed) + actualOffset);
 
