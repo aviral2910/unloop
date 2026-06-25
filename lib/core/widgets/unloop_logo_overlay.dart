@@ -138,14 +138,14 @@ class _OverlayUnloopPainter extends CustomPainter {
         return 0.0; // Frozen while straight laser is entering
 
       double dt = t - startSpinTime;
-      // Acceleration phase (over 5 seconds instead of 7)
-      // This ensures they spin at MAX SPEED for a few seconds WHILE STILL IN THE RING before escaping!
-      if (dt < 5.0) {
-        return 0.2 * dt + 0.725 * dt * dt;
+      
+      // Start immediately at 1.0x speed instead of 0.2x to remove the visual pause!
+      if (dt < 4.0) {
+        return 1.0 * dt + 0.625 * dt * dt;
       }
       // Max speed constant phase
-      double dtAfter = dt - 5.0;
-      return 12.4 + 6.0 * dtAfter;
+      double dtAfter = dt - 4.0;
+      return 14.0 + 6.0 * dtAfter;
     }
 
     for (final ring in rings) {
@@ -159,9 +159,8 @@ class _OverlayUnloopPainter extends CustomPainter {
 
       if (time < introStart) continue;
 
-      double introP = Curves.easeOutCubic.transform(
-        getProgress(time, introStart, introEnd),
-      );
+      // Using Curves.linear so the laser doesn't decelerate and "pause" at the end of its entry
+      double introP = Curves.linear.transform(getProgress(time, introStart, introEnd));
       // Use easeOutCubic so the escape starts with HIGH velocity instead of ramping up slowly
       double outroP = Curves.easeOutCubic.transform(
         getProgress(time, outroStart, outroEnd),
