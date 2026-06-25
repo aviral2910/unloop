@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:unloop/features/streak/presentation/controllers/streak_controller.dart';
+import 'package:unloop/core/providers/device_preview_provider.dart';
 
 class UatPage extends HookConsumerWidget {
   const UatPage({super.key});
@@ -26,6 +27,16 @@ class UatPage extends HookConsumerWidget {
             ),
           ),
           const SizedBox(height: 24),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Enable Device Preview'),
+            subtitle: const Text('Simulate other phone dimensions and test responsive UI'),
+            value: ref.watch(devicePreviewEnabledProvider),
+            onChanged: (val) {
+              ref.read(devicePreviewEnabledProvider.notifier).state = val;
+            },
+          ),
+          const Divider(height: 32),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Use Current Time for CreatedAt'),

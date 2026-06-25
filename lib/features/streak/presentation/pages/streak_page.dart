@@ -18,6 +18,7 @@ import 'package:unloop/core/constants/app_constants.dart';
 import 'package:unloop/core/widgets/unloop_logo.dart';
 import 'package:unloop/core/widgets/unloop_logo_overlay.dart';
 import 'package:unloop/core/widgets/unloop_app_title.dart';
+import 'package:unloop/core/widgets/uat_button.dart';
 
 class StreakPage extends HookConsumerWidget {
   const StreakPage({super.key});
@@ -32,19 +33,8 @@ class StreakPage extends HookConsumerWidget {
             size: 16,
             heroTag: 'unloop_logo_hero_streak',
           ),
-          actions: [
-            IconButton(
-              icon: Icon(
-                Icons.tune,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              tooltip: 'Developer Controls',
-              onPressed: () {
-                Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const UatPage()));
-              },
-            ),
+          actions: const [
+            UatButton(),
           ],
           bottom: TabBar(
             indicatorColor: Theme.of(context).colorScheme.primary,

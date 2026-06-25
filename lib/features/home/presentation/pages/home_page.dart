@@ -4,7 +4,9 @@ import 'package:unloop/features/streak/presentation/controllers/streak_controlle
 import 'package:unloop/core/widgets/unloop_logo.dart';
 import 'package:unloop/core/widgets/unloop_logo_overlay.dart';
 import 'package:unloop/core/widgets/unloop_app_title.dart';
+import 'package:unloop/core/widgets/uat_button.dart';
 import 'package:unloop/features/streak/presentation/pages/streak_page.dart';
+import 'package:unloop/features/streak/presentation/pages/uat_page.dart';
 
 class HomePage extends HookConsumerWidget {
   const HomePage({super.key});
@@ -18,6 +20,9 @@ class HomePage extends HookConsumerWidget {
             expandedHeight: 120.0,
             floating: false,
             pinned: true,
+            actions: const [
+              UatButton(),
+            ],
             flexibleSpace: FlexibleSpaceBar(
               titlePadding: const EdgeInsets.symmetric(
                 horizontal: 24,
