@@ -15,6 +15,10 @@ import 'package:unloop/features/streak/domain/streak_instance.dart';
 import 'package:unloop/features/streak/presentation/pages/break_loop_page.dart';
 import 'package:unloop/features/streak/presentation/pages/uat_page.dart';
 import 'package:unloop/core/constants/app_constants.dart';
+import 'package:unloop/core/widgets/unloop_logo.dart';
+import 'package:unloop/core/widgets/unloop_logo_overlay.dart';
+import 'package:unloop/core/widgets/unloop_app_title.dart';
+
 class StreakPage extends HookConsumerWidget {
   const StreakPage({super.key});
 
@@ -24,13 +28,9 @@ class StreakPage extends HookConsumerWidget {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text(
-            'UNLOOP',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 4,
-            ),
+          title: const UnloopAppTitle(
+            size: 16,
+            heroTag: 'unloop_logo_hero_streak',
           ),
           actions: [
             IconButton(
@@ -74,7 +74,9 @@ class _JourneyTab extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final streakState = ref.watch(streakControllerProvider);
     final historyList = streakState.history;
-    final startTime = historyList.isNotEmpty ? historyList.last.timestamp : null;
+    final startTime = historyList.isNotEmpty
+        ? historyList.last.timestamp
+        : null;
     final nextTarget = streakState.nextTargetBadge;
 
     final confettiController = useMemoized(
@@ -185,9 +187,16 @@ class _StreakPeriod {
   final String? reason;
   final DateTime createdAt;
 
-  _StreakPeriod({required this.start, required this.end, this.reason, required this.createdAt});
+  _StreakPeriod({
+    required this.start,
+    required this.end,
+    this.reason,
+    required this.createdAt,
+  });
 
-  bool get canDelete => DateTime.now().difference(createdAt).inDays <= AppConstants.maxDeletableDays;
+  bool get canDelete =>
+      DateTime.now().difference(createdAt).inDays <=
+      AppConstants.maxDeletableDays;
 
   Duration get duration => end.difference(start);
 
@@ -223,7 +232,14 @@ Widget _buildHistoryList(BuildContext context, List<StreakInstance> history) {
 
   final List<_StreakPeriod> periods = [];
   for (int i = 0; i < history.length - 1; i++) {
-    periods.add(_StreakPeriod(start: history[i].timestamp, end: history[i + 1].timestamp, reason: history[i + 1].reason, createdAt: history[i + 1].createdAt));
+    periods.add(
+      _StreakPeriod(
+        start: history[i].timestamp,
+        end: history[i + 1].timestamp,
+        reason: history[i + 1].reason,
+        createdAt: history[i + 1].createdAt,
+      ),
+    );
   }
   final reversedPeriods = periods.reversed.take(10).toList();
 
@@ -249,7 +265,9 @@ Widget _buildHistoryList(BuildContext context, List<StreakInstance> history) {
                 'Showing latest 10 entries',
                 style: TextStyle(
                   fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.5),
                 ),
               ),
             ),
@@ -265,12 +283,16 @@ Widget _buildResetSection(BuildContext context, WidgetRef ref) {
       Navigator.of(context).push(
         PageRouteBuilder(
           fullscreenDialog: true,
-          pageBuilder: (context, animation, secondaryAnimation) => const BreakLoopPage(),
+          pageBuilder: (context, animation, secondaryAnimation) =>
+              const BreakLoopPage(),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             const begin = Offset(0.0, 1.0);
             const end = Offset.zero;
             const curve = Curves.ease;
-            final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+            final tween = Tween(
+              begin: begin,
+              end: end,
+            ).chain(CurveTween(curve: curve));
             return SlideTransition(
               position: animation.drive(tween),
               child: child,
@@ -340,7 +362,9 @@ class _AnimatedPeriodNode extends HookConsumerWidget {
               bottom: 36 + 7, // Up from Start circle center
               child: Container(
                 width: 2,
-                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+                color: Theme.of(
+                  context,
+                ).colorScheme.outline.withValues(alpha: 0.2),
               ),
             ),
             // 2. The End circle (Top)
@@ -391,12 +415,19 @@ class _AnimatedPeriodNode extends HookConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8.0),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: 0.2),
                         ),
                       ),
                       child: Row(
@@ -659,14 +690,18 @@ class _AnimatedPeriodNode extends HookConsumerWidget {
                 'Logged at: ${DateFormat.yMMMd().add_jm().format(period.createdAt)}',
                 style: TextStyle(
                   fontSize: 11,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.4),
                 ),
               ),
             ),
             const SizedBox(height: 8),
             Divider(
               height: 1,
-              color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
+              color: Theme.of(
+                context,
+              ).colorScheme.outline.withValues(alpha: 0.1),
             ),
             if (period.canDelete) ...[
               const SizedBox(height: 12),
@@ -674,10 +709,16 @@ class _AnimatedPeriodNode extends HookConsumerWidget {
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
                   icon: const Icon(Icons.delete_outline, size: 16),
-                  label: const Text('Delete Record', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  label: const Text(
+                    'Delete Record',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
                   style: TextButton.styleFrom(
                     foregroundColor: Theme.of(context).colorScheme.error,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
@@ -698,7 +739,9 @@ class _AnimatedPeriodNode extends HookConsumerWidget {
                           TextButton(
                             onPressed: () => Navigator.pop(context, true),
                             style: TextButton.styleFrom(
-                              foregroundColor: Theme.of(context).colorScheme.error,
+                              foregroundColor: Theme.of(
+                                context,
+                              ).colorScheme.error,
                             ),
                             child: const Text('Delete'),
                           ),

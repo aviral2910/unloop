@@ -3,6 +3,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:unloop/features/streak/presentation/controllers/streak_controller.dart';
 import 'package:unloop/core/widgets/unloop_logo.dart';
 import 'package:unloop/core/widgets/unloop_logo_overlay.dart';
+import 'package:unloop/core/widgets/unloop_app_title.dart';
 import 'package:unloop/features/streak/presentation/pages/streak_page.dart';
 
 class HomePage extends HookConsumerWidget {
@@ -18,36 +19,20 @@ class HomePage extends HookConsumerWidget {
             floating: false,
             pinned: true,
             flexibleSpace: FlexibleSpaceBar(
-              titlePadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              title: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GestureDetector(
-                    onTap: () => showUnloopLogoOverlay(context),
-                    child: const Hero(
-                      tag: 'unloop_logo_hero',
-                      child: UnloopLogo(size: 28),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    'UNLOOP',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 4,
-                      fontSize: 20,
-                    ),
-                  ),
-                ],
+              titlePadding: const EdgeInsets.symmetric(
+                horizontal: 24,
+                vertical: 16,
               ),
+              title: const UnloopAppTitle(size: 20),
               background: Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+                      Theme.of(
+                        context,
+                      ).colorScheme.primary.withValues(alpha: 0.1),
                       Theme.of(context).colorScheme.surface,
                     ],
                   ),
@@ -106,7 +91,9 @@ class _GreetingWidget extends StatelessWidget {
           'Welcome back,',
           style: TextStyle(
             fontSize: 16,
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.7),
           ),
         ),
         const SizedBox(height: 4),
@@ -130,12 +117,14 @@ class _StreakSummaryCard extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final streakState = ref.watch(streakControllerProvider);
     final historyList = streakState.history;
-    final startTime = historyList.isNotEmpty ? historyList.last.timestamp : null;
+    final startTime = historyList.isNotEmpty
+        ? historyList.last.timestamp
+        : null;
     final nextTarget = streakState.nextTargetBadge;
 
     int currentDays = 0;
     double progress = 0.0;
-    
+
     if (startTime != null) {
       final elapsed = DateTime.now().difference(startTime);
       currentDays = elapsed.inDays;
@@ -145,21 +134,25 @@ class _StreakSummaryCard extends HookConsumerWidget {
 
     return InkWell(
       onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (context) => const StreakPage()),
-        );
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (context) => const StreakPage()));
       },
       borderRadius: BorderRadius.circular(24),
       child: Container(
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+          color: Theme.of(
+            context,
+          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
           ),
           boxShadow: [
             BoxShadow(
-              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.05),
+              color: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.05),
               blurRadius: 20,
             ),
           ],
@@ -188,7 +181,9 @@ class _StreakSummaryCard extends HookConsumerWidget {
                 Icon(
                   Icons.arrow_forward_ios,
                   size: 16,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.3),
                 ),
               ],
             ),
@@ -228,7 +223,9 @@ class _StreakSummaryCard extends HookConsumerWidget {
                   'Next: ${nextTarget.name}',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
                 ),
                 Text(
@@ -246,7 +243,9 @@ class _StreakSummaryCard extends HookConsumerWidget {
               height: 4,
               width: double.infinity,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.1),
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(2),
               ),
               child: FractionallySizedBox(
@@ -258,7 +257,9 @@ class _StreakSummaryCard extends HookConsumerWidget {
                     borderRadius: BorderRadius.circular(2),
                     boxShadow: [
                       BoxShadow(
-                        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.5),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.primary.withValues(alpha: 0.5),
                         blurRadius: 8,
                       ),
                     ],
@@ -288,7 +289,9 @@ class _PlaceholderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
+        color: Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
@@ -300,12 +303,16 @@ class _PlaceholderCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.05),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Icon(
               icon,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.5),
             ),
           ),
           const SizedBox(width: 16),
@@ -318,7 +325,9 @@ class _PlaceholderCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.8),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -326,7 +335,9 @@ class _PlaceholderCard extends StatelessWidget {
                   description,
                   style: TextStyle(
                     fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.5),
                   ),
                 ),
               ],

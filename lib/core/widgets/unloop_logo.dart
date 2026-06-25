@@ -6,12 +6,14 @@ class UnloopLogo extends HookWidget {
   final double size;
   final Color? primaryColor;
   final Color? secondaryColor;
+  final bool reverseRotation;
 
   const UnloopLogo({
     super.key,
     this.size = 120.0,
     this.primaryColor,
     this.secondaryColor,
+    this.reverseRotation = false,
   });
 
   @override
@@ -56,6 +58,7 @@ class UnloopLogo extends HookWidget {
                 progress: rotationController.value,
                 primaryColor: themePrimary,
                 secondaryColor: themeSecondary,
+                reverseRotation: reverseRotation,
               ),
             ),
           );
@@ -77,11 +80,13 @@ class _ModernUnloopPainter extends CustomPainter {
   final double progress;
   final Color primaryColor;
   final Color secondaryColor;
+  final bool reverseRotation;
 
   _ModernUnloopPainter({
     required this.progress,
     required this.primaryColor,
     required this.secondaryColor,
+    this.reverseRotation = false,
   });
 
   @override
@@ -118,7 +123,8 @@ class _ModernUnloopPainter extends CustomPainter {
     for (final ring in rings) {
       final r = maxRadius * (ring['radius'] as double);
       final sweep = ring['sweep'] as double;
-      final speed = ring['speed'] as double;
+      final originalSpeed = ring['speed'] as double;
+      final speed = reverseRotation ? -originalSpeed : originalSpeed;
       final offsetAngle = ring['offset'] as double;
       final strokeScale = ring['stroke'] as double;
 
