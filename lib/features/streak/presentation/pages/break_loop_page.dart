@@ -10,6 +10,7 @@ class BreakLoopPage extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final streakState = ref.watch(streakControllerProvider);
     final isPastTime = useState(false);
     final selectedDate = useState<DateTime?>(null);
     final selectedTime = useState<TimeOfDay?>(null);
@@ -55,10 +56,31 @@ class BreakLoopPage extends HookConsumerWidget {
       Navigator.of(context).pop();
     }
 
+    // Compute frequencies
+    final history = streakState.history;
+    final Map<String, int> frequencies = {};
+    for (final instance in history) {
+      for (final r in instance.reasons) {
+        frequencies[r] = (frequencies[r] ?? 0) + 1;
+      }
+    }
+
+    final sortedReasons = List<BreakReason>.from(BreakReason.all);
+    sortedReasons.sort((a, b) {
+      if (a.id == 'other') return 1;
+      if (b.id == 'other') return -1;
+      
+      final aFreq = frequencies[a.id] ?? 0;
+      final bFreq = frequencies[b.id] ?? 0;
+      
+      if (aFreq != bFreq) return bFreq.compareTo(aFreq);
+      return a.title.compareTo(b.title);
+    });
+
     // Determine which reasons to show
     final displayReasons = showAllReasons.value
-        ? BreakReason.all
-        : BreakReason.all.sublist(0, 5);
+        ? sortedReasons
+        : sortedReasons.take(5).toList();
 
     return Scaffold(
       appBar: AppBar(

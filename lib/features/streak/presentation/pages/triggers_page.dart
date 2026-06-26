@@ -31,7 +31,7 @@ class TriggersPage extends HookConsumerWidget {
     final Map<String, int> reasonCounts = {};
     final Map<String, List<Map<String, dynamic>>> reasonOccurrences = {};
 
-    for (int i = 0; i < history.length; i++) {
+    for (int i = 1; i < history.length; i++) {
       final instance = history[i];
       
       // Filter by day of week if a specific day is selected

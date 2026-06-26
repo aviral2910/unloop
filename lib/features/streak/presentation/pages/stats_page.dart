@@ -50,8 +50,8 @@ class StatsPage extends HookConsumerWidget {
 
     // 2. Compute Reason Metrics
     final Map<String, int> reasonCounts = {};
-    for (final instance in history) {
-      for (final reason in instance.reasons) {
+    for (int i = 1; i < history.length; i++) {
+      for (final reason in history[i].reasons) {
         reasonCounts[reason] = (reasonCounts[reason] ?? 0) + 1;
       }
     }
