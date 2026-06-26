@@ -4,6 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:unloop/core/widgets/unloop_logo.dart';
 import 'package:unloop/features/streak/domain/break_instance.dart';
 import 'package:unloop/features/streak/presentation/controllers/streak_controller.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 class OnboardingPage extends HookConsumerWidget {
   const OnboardingPage({super.key});
@@ -25,7 +26,8 @@ class OnboardingPage extends HookConsumerWidget {
                   end: Alignment.bottomCenter,
                   colors: [
                     Theme.of(context).colorScheme.surface,
-                    Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                    Theme.of(context).colorScheme.surfaceContainerHighest
+                        .withValues(alpha: 0.3),
                   ],
                 ),
               ),
@@ -72,7 +74,7 @@ class OnboardingPage extends HookConsumerWidget {
 
 class _WhyJourneyScreen extends HookWidget {
   final VoidCallback onNext;
-  
+
   const _WhyJourneyScreen({required this.onNext});
 
   @override
@@ -95,83 +97,128 @@ class _WhyJourneyScreen extends HookWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const Spacer(),
-          AnimatedBuilder(
-            animation: animationController,
-            builder: (context, child) {
-              return Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
-                      blurRadius: glowAnimation.value,
-                      spreadRadius: glowAnimation.value / 2,
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children:
+                [
+                      AnimatedBuilder(
+                        animation: animationController,
+                        builder: (context, child) {
+                          return Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.primary.withValues(alpha: 0.2),
+                                  blurRadius: glowAnimation.value,
+                                  spreadRadius: glowAnimation.value / 2,
+                                ),
+                              ],
+                            ),
+                            child: Transform.scale(
+                              scale: scaleAnimation.value,
+                              child: const UnloopLogo(size: 120),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 64),
+                      Text(
+                        'The Soul Journey',
+                        style: TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 24),
+                      RichText(
+                        textAlign: TextAlign.center,
+                        text: TextSpan(
+                          style: TextStyle(
+                            fontSize: 16,
+                            height: 1.6,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurface.withValues(alpha: 0.7),
+                          ),
+                          children: [
+                            const TextSpan(
+                              text: 'Track your progress and break free from ',
+                            ),
+                            TextSpan(
+                              text: 'Porn and Masturbation Addiction'
+                                  .toUpperCase(),
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFFFFD700), // Golden color
+                              ),
+                            ),
+                            const TextSpan(
+                              text:
+                                  '.\nUnlock souls as you build a healthier relationship with your mind.',
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 32),
+                      const _FeatureRow(
+                        icon: Icons.auto_graph,
+                        text: 'Visualize your progress over time',
+                      ),
+                      const SizedBox(height: 16),
+                      const _FeatureRow(
+                        icon: Icons.psychology,
+                        text: 'Identify and understand your triggers',
+                      ),
+                      const SizedBox(height: 16),
+                      const _FeatureRow(
+                        icon: Icons.emoji_events,
+                        text: 'Unlock mystical souls as you succeed',
+                      ),
+                    ]
+                    .animate(interval: 50.ms)
+                    .fadeIn(
+                      delay: 300.ms,
+                      duration: 600.ms,
+                      curve: Curves.easeOutCubic,
+                    )
+                    .slideY(
+                      delay: 300.ms,
+                      begin: 0.1,
+                      end: 0,
+                      curve: Curves.easeOutCubic,
                     ),
-                  ],
-                ),
-                child: Transform.scale(
-                  scale: scaleAnimation.value,
-                  child: const UnloopLogo(size: 120),
-                ),
-              );
-            },
           ),
-          const SizedBox(height: 64),
-          Text(
-            'The Soul Journey',
-            style: TextStyle(
-              fontSize: 32,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.5,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 24),
-          RichText(
-            textAlign: TextAlign.center,
-            text: TextSpan(
-              style: TextStyle(
-                fontSize: 16,
-                height: 1.6,
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-              ),
-              children: [
-                const TextSpan(text: 'Track your progress and break free from '),
-                const TextSpan(
-                  text: 'porn and masturbation addiction',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFFFFD700), // Golden color
-                  ),
-                ),
-                const TextSpan(text: '.\nUnlock souls as you build a healthier relationship with your mind.'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 32),
-          _FeatureRow(icon: Icons.auto_graph, text: 'Visualize your progress over time'),
-          const SizedBox(height: 16),
-          _FeatureRow(icon: Icons.psychology, text: 'Identify and understand your triggers'),
-          const SizedBox(height: 16),
-          _FeatureRow(icon: Icons.emoji_events, text: 'Unlock mystical souls as you succeed'),
           const Spacer(),
           SizedBox(
-            width: double.infinity,
-            height: 56,
-            child: FilledButton(
-              onPressed: onNext,
-              style: FilledButton.styleFrom(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                width: double.infinity,
+                height: 56,
+                child: FilledButton(
+                  onPressed: onNext,
+                  style: FilledButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: const Text(
+                    'Continue',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
                 ),
+              )
+              .animate()
+              .fadeIn(delay: 800.ms, duration: 600.ms)
+              .slideY(
+                delay: 800.ms,
+                begin: 0.1,
+                end: 0,
+                curve: Curves.easeOutCubic,
               ),
-              child: const Text(
-                'Continue',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ),
           const SizedBox(height: 48),
         ],
       ),
@@ -208,7 +255,9 @@ class _FeatureRow extends StatelessWidget {
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w500,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.9),
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.9),
             ),
           ),
         ),
@@ -230,48 +279,60 @@ class _PersonalizeTriggersScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final availableReasons = BreakReason.all.where((r) => r.id != 'other').toList();
+    final availableReasons = BreakReason.all
+        .where((r) => r.id != 'other')
+        .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(32, 48, 32, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Know Your Triggers',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
+              padding: const EdgeInsets.fromLTRB(32, 48, 32, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Know Your Triggers',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Select up to 5 triggers that you want to be mindful of. We will use these to personalize your insights.',
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.5,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurface.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${selectedReasons.length}/5 selected',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: selectedReasons.length == 5
+                          ? Theme.of(context).colorScheme.error
+                          : Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              Text(
-                'Select up to 5 triggers that you want to be mindful of. We will use these to personalize your insights.',
-                style: TextStyle(
-                  fontSize: 15,
-                  height: 1.5,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '${selectedReasons.length}/5 selected',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: selectedReasons.length == 5
-                      ? Theme.of(context).colorScheme.error
-                      : Theme.of(context).colorScheme.primary,
-                ),
-              ),
-            ],
-          ),
-        ),
+            )
+            .animate()
+            .fadeIn(delay: 300.ms, duration: 600.ms)
+            .slideY(
+              delay: 300.ms,
+              begin: 0.05,
+              end: 0,
+              curve: Curves.easeOutCubic,
+            ),
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -294,91 +355,125 @@ class _PersonalizeTriggersScreen extends StatelessWidget {
                   onToggleReason(reason.id);
                 },
                 behavior: HitTestBehavior.opaque,
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.1)
-                        : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: isSelected
-                          ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.5)
-                          : Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              reason.title,
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              reason.description,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Container(
-                        width: 24,
-                        height: 24,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: isSelected
-                              ? Theme.of(context).colorScheme.primary
-                              : Colors.transparent,
-                          border: Border.all(
+                child:
+                    Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
                             color: isSelected
-                                ? Theme.of(context).colorScheme.primary
-                                : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-                            width: 2,
+                                ? Theme.of(
+                                    context,
+                                  ).colorScheme.primary.withValues(alpha: 0.1)
+                                : Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest
+                                      .withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: isSelected
+                                  ? Theme.of(
+                                      context,
+                                    ).colorScheme.primary.withValues(alpha: 0.5)
+                                  : Theme.of(context).colorScheme.outline
+                                        .withValues(alpha: 0.1),
+                            ),
                           ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      reason.title,
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurface,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      reason.description,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withValues(alpha: 0.7),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Container(
+                                width: 24,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: isSelected
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Colors.transparent,
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? Theme.of(context).colorScheme.primary
+                                        : Theme.of(context).colorScheme.outline
+                                              .withValues(alpha: 0.3),
+                                    width: 2,
+                                  ),
+                                ),
+                                child: isSelected
+                                    ? const Icon(
+                                        Icons.check,
+                                        size: 16,
+                                        color: Colors.white,
+                                      )
+                                    : null,
+                              ),
+                            ],
+                          ),
+                        )
+                        .animate(delay: 300.ms + (index * 50).ms)
+                        .fadeIn(duration: 500.ms)
+                        .slideX(
+                          begin: 0.05,
+                          end: 0,
+                          curve: Curves.easeOutCubic,
                         ),
-                        child: isSelected
-                            ? const Icon(Icons.check, size: 16, color: Colors.white)
-                            : null,
-                      ),
-                    ],
-                  ),
-                ),
               );
             },
           ),
         ),
         Padding(
-          padding: const EdgeInsets.all(32.0),
-          child: SizedBox(
-            width: double.infinity,
-            height: 56,
-            child: FilledButton(
-              onPressed: selectedReasons.isNotEmpty ? onStart : null,
-              style: FilledButton.styleFrom(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+              padding: const EdgeInsets.all(32.0),
+              child: SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: FilledButton(
+                  onPressed: selectedReasons.isNotEmpty ? onStart : null,
+                  style: FilledButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: const Text(
+                    'Start Journey',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
                 ),
               ),
-              child: const Text(
-                'Start Journey',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
+            )
+            .animate()
+            .fadeIn(delay: 700.ms, duration: 600.ms)
+            .slideY(
+              delay: 700.ms,
+              begin: 0.1,
+              end: 0,
+              curve: Curves.easeOutCubic,
             ),
-          ),
-        ),
       ],
     );
   }

@@ -3,6 +3,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:unloop/features/streak/domain/soul_badge.dart';
 import 'package:unloop/features/streak/presentation/controllers/streak_controller.dart';
 import 'package:unloop/core/widgets/unloop_logo.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 class BadgesPage extends HookConsumerWidget {
   const BadgesPage({super.key});
@@ -43,7 +44,10 @@ class BadgesPage extends HookConsumerWidget {
                   final count = badgeCounts[badge.id] ?? 0;
                   final isUnlocked = count > 0;
 
-                  return _BadgeCard(badge: badge, count: count, isUnlocked: isUnlocked);
+                  return _BadgeCard(badge: badge, count: count, isUnlocked: isUnlocked)
+                      .animate(delay: 300.ms + (index * 50).ms)
+                      .fadeIn(duration: 500.ms)
+                      .scale(begin: const Offset(0.9, 0.9), end: const Offset(1, 1));
                 },
                 childCount: SoulBadge.all.length,
               ),

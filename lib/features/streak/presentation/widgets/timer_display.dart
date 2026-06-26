@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:unloop/features/streak/domain/soul_badge.dart';
 import 'package:unloop/features/streak/presentation/widgets/streak_painter.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 class TimerDisplay extends HookWidget {
   final DateTime startTime;
@@ -227,6 +228,6 @@ class TimerDisplay extends HookWidget {
           ),
         ],
       ),
-    );
+    ).animate().scale(delay: 300.ms, duration: 800.ms, curve: Curves.easeOutBack, begin: const Offset(0.8, 0.8)).fadeIn(delay: 300.ms, duration: 800.ms);
   }
 }

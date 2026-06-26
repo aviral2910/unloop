@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:unloop/features/streak/presentation/controllers/streak_controller.dart';
 import 'package:unloop/features/streak/domain/break_instance.dart';
 import 'package:unloop/features/streak/presentation/pages/triggers_page.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'dart:math';
 
 class StatsPage extends HookConsumerWidget {
@@ -155,7 +156,8 @@ class StatsPage extends HookConsumerWidget {
             ],
           ],
           const SizedBox(height: 120), // Bottom padding
-        ],
+          const SizedBox(height: 120), // Bottom padding
+        ].animate(interval: 100.ms).fadeIn(delay: 300.ms, duration: 600.ms, curve: Curves.easeOutCubic).slideY(delay: 300.ms, begin: 0.1, end: 0, curve: Curves.easeOutCubic),
       ),
     );
   }
