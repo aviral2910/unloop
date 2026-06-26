@@ -33,9 +33,7 @@ class StreakPage extends HookConsumerWidget {
             size: 16,
             heroTag: 'unloop_logo_hero_streak',
           ),
-          actions: const [
-            UatButton(),
-          ],
+          actions: const [UatButton()],
           bottom: TabBar(
             indicatorColor: Theme.of(context).colorScheme.primary,
             labelColor: Theme.of(context).colorScheme.primary,

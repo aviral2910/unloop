@@ -71,21 +71,32 @@ class _BadgeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
+        gradient: isUnlocked 
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
+                  Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+                ],
+              )
+            : null,
         color: isUnlocked 
-            ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.1)
-            : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+            ? null
+            : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: isUnlocked
-              ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.5)
-              : Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
+              ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.4)
+              : Theme.of(context).colorScheme.outline.withValues(alpha: 0.05),
+          width: isUnlocked ? 1.5 : 1.0,
         ),
         boxShadow: isUnlocked
             ? [
                 BoxShadow(
-                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
-                  blurRadius: 20,
-                  spreadRadius: -5,
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
+                  blurRadius: 24,
+                  spreadRadius: -4,
                 ),
               ]
             : [],
@@ -95,11 +106,11 @@ class _BadgeCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            isUnlocked ? Icons.auto_awesome : Icons.lock_outline,
+            badge.icon,
             size: 40,
             color: isUnlocked 
                 ? Theme.of(context).colorScheme.primary 
-                : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.15),
           ),
           const SizedBox(height: 16),
           Text(

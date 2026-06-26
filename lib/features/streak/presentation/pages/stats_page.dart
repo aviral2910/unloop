@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:intl/intl.dart';
 import 'package:unloop/features/streak/presentation/controllers/streak_controller.dart';
+import 'dart:math';
 
 class StatsPage extends HookConsumerWidget {
   const StatsPage({super.key});
@@ -12,106 +12,227 @@ class StatsPage extends HookConsumerWidget {
     final streakState = ref.watch(streakControllerProvider);
     final history = streakState.history;
 
-    // The first item in history is the start of the journey, not a loop break.
-    // So we only count items from index 1 onwards as actual 'breaks'.
-    final breaksHistory = history.length > 1 ? history.sublist(1).map((e) => e.timestamp).toList() : <DateTime>[];
+    if (history.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    // 1. Compute Journey Metrics
+    final now = DateTime.now();
+    List<Map<String, dynamic>> journeyData = [];
+    
+    for (int i = 0; i < history.length; i++) {
+      final start = history[i].timestamp;
+      final end = (i == history.length - 1) ? now : history[i + 1].timestamp;
+      final durationDays = end.difference(start).inDays;
+      journeyData.add({
+        'start': start,
+        'days': durationDays,
+      });
+    }
+
+    final currentJourneyDays = journeyData.isNotEmpty ? journeyData.last['days'] as int : 0;
+    final totalJourneys = journeyData.length;
+    
+    int longestJourneyDays = 0;
+    int totalCleanDays = 0;
+    
+    for (final data in journeyData) {
+      final days = data['days'] as int;
+      if (days > longestJourneyDays) longestJourneyDays = days;
+      totalCleanDays += days;
+    }
+    
+    final avgJourneyDays = totalJourneys > 0 ? (totalCleanDays / totalJourneys).round() : 0;
 
     return SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Loop Breaks',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
+      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'YOUR INSIGHTS',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 2,
+              color: Theme.of(context).colorScheme.secondary,
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Fewer breaks mean a stronger soul.',
-              style: TextStyle(
-                fontSize: 14,
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-              ),
+          ),
+          const SizedBox(height: 24),
+          _buildHeroCard(context, currentJourneyDays, longestJourneyDays),
+          const SizedBox(height: 16),
+          _buildStatGrid(context, totalCleanDays, avgJourneyDays, totalJourneys),
+          const SizedBox(height: 32),
+          Text(
+            'JOURNEY HISTORY',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 2,
+              color: Theme.of(context).colorScheme.secondary,
             ),
-            const SizedBox(height: 16),
-            _buildSummaryCards(context, breaksHistory),
-            const SizedBox(height: 48),
-            Text(
-              'Breaks in Last 7 Days',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 24),
-            _buildWeeklyChart(context, breaksHistory),
-            const SizedBox(height: 48),
-            Text(
-              'Monthly Breakdown (Breaks)',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 24),
-            _buildMonthlyChart(context, breaksHistory),
-            const SizedBox(height: 32),
-          ],
-        ),
-      );
-  }
-
-  Widget _buildSummaryCards(BuildContext context, List<DateTime> history) {
-    final now = DateTime.now();
-    final todayCount = history.where((dt) => dt.year == now.year && dt.month == now.month && dt.day == now.day).length;
-    final weekCount = history.where((dt) => dt.isAfter(now.subtract(const Duration(days: 7)))).length;
-    final totalCount = history.length;
-
-    return Row(
-      children: [
-        Expanded(child: _buildSummaryCard(context, 'Today', todayCount.toString())),
-        const SizedBox(width: 16),
-        Expanded(child: _buildSummaryCard(context, '7 Days', weekCount.toString())),
-        const SizedBox(width: 16),
-        Expanded(child: _buildSummaryCard(context, 'Total', totalCount.toString())),
-      ],
+          ),
+          const SizedBox(height: 24),
+          _buildJourneyChart(context, journeyData),
+          const SizedBox(height: 120), // Bottom padding
+        ],
+      ),
     );
   }
 
-  Widget _buildSummaryCard(BuildContext context, String title, String value) {
+  Widget _buildHeroCard(BuildContext context, int current, int longest) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 24),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(20),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
         ),
       ),
-      child: Column(
+      padding: const EdgeInsets.all(24),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.primary,
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Current Journey',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '$current',
+                    style: TextStyle(
+                      fontSize: 64,
+                      fontWeight: FontWeight.w200,
+                      height: 1.0,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8.0),
+                    child: Text(
+                      'DAYS',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 2,
+                        color: Theme.of(context).colorScheme.secondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                'Personal Best',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '$longest Days',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w300,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatGrid(BuildContext context, int totalClean, int avgJourney, int totalJourneys) {
+    return Row(
+      children: [
+        Expanded(
+          child: _buildSmallStatCard(
+            context,
+            'Total Clean',
+            '$totalClean',
+            'DAYS',
+            Icons.wb_sunny_outlined,
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: _buildSmallStatCard(
+            context,
+            'Avg Length',
+            '$avgJourney',
+            'DAYS',
+            Icons.balance,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSmallStatCard(BuildContext context, String title, String value, String unit, IconData icon) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.05),
+        ),
+      ),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: Theme.of(context).colorScheme.secondary),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.w300,
+                  height: 1.0,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4.0),
+                child: Text(
+                  unit,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1,
+                    color: Theme.of(context).colorScheme.secondary,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           Text(
-            title.toUpperCase(),
+            title,
             style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1,
-              color: Theme.of(context).colorScheme.secondary,
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
             ),
           ),
         ],
@@ -119,97 +240,26 @@ class StatsPage extends HookConsumerWidget {
     );
   }
 
-  Widget _buildWeeklyChart(BuildContext context, List<DateTime> history) {
-    final now = DateTime.now();
-    final List<int> counts = List.filled(7, 0);
+  Widget _buildJourneyChart(BuildContext context, List<Map<String, dynamic>> journeyData) {
+    // Only show last 7 journeys for clarity so dates fit
+    final displayData = journeyData.length > 7 
+        ? journeyData.sublist(journeyData.length - 7) 
+        : journeyData;
+        
+    if (displayData.isEmpty) return const SizedBox();
+
+    final maxY = displayData.map((e) => e['days'] as int).reduce(max).toDouble() + 5;
     
-    for (var dt in history) {
-      final diff = now.difference(dt).inDays;
-      if (diff < 7 && diff >= 0) {
-        // 0 is today, 6 is 6 days ago. We map 0 to index 6.
-        counts[6 - diff]++;
-      }
-    }
-
-    final maxY = counts.isEmpty ? 5.0 : (counts.reduce((a, b) => a > b ? a : b) + 2).toDouble();
-
-    return SizedBox(
+    return Container(
       height: 200,
-      child: BarChart(
-        BarChartData(
-          alignment: BarChartAlignment.spaceAround,
-          maxY: maxY,
-          barTouchData: BarTouchData(enabled: false),
-          titlesData: FlTitlesData(
-            show: true,
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                getTitlesWidget: (value, meta) {
-                  final date = now.subtract(Duration(days: 6 - value.toInt()));
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 8.0),
-                    child: Text(
-                      DateFormat('E').format(date).substring(0, 1),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.secondary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          ),
-          gridData: FlGridData(
-            show: true,
-            drawVerticalLine: false,
-            horizontalInterval: 1,
-            getDrawingHorizontalLine: (value) {
-              return FlLine(
-                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
-                strokeWidth: 1,
-              );
-            },
-          ),
-          borderData: FlBorderData(show: false),
-          barGroups: List.generate(7, (index) {
-            return BarChartGroupData(
-              x: index,
-              barRods: [
-                BarChartRodData(
-                  toY: counts[index].toDouble(),
-                  color: index == 6 ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.secondary.withValues(alpha: 0.5),
-                  width: 16,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
-                ),
-              ],
-            );
-          }),
+      padding: const EdgeInsets.only(top: 24, right: 24, left: 12, bottom: 12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.05),
         ),
       ),
-    );
-  }
-
-  Widget _buildMonthlyChart(BuildContext context, List<DateTime> history) {
-    final now = DateTime.now();
-    final List<int> counts = List.filled(6, 0); // Last 6 months
-    
-    for (var dt in history) {
-      final monthDiff = (now.year - dt.year) * 12 + now.month - dt.month;
-      if (monthDiff < 6 && monthDiff >= 0) {
-        counts[5 - monthDiff]++;
-      }
-    }
-
-    final maxY = counts.isEmpty ? 10.0 : (counts.reduce((a, b) => a > b ? a : b) + 5).toDouble();
-
-    return SizedBox(
-      height: 200,
       child: LineChart(
         LineChartData(
           gridData: FlGridData(
@@ -217,7 +267,7 @@ class StatsPage extends HookConsumerWidget {
             drawVerticalLine: false,
             getDrawingHorizontalLine: (value) {
               return FlLine(
-                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
+                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.05),
                 strokeWidth: 1,
               );
             },
@@ -227,16 +277,26 @@ class StatsPage extends HookConsumerWidget {
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
+                reservedSize: 42,
+                interval: 1,
                 getTitlesWidget: (value, meta) {
-                  final date = DateTime(now.year, now.month - (5 - value.toInt()));
+                  final index = value.toInt();
+                  if (index >= displayData.length || index < 0) return const SizedBox();
+                  final date = displayData[index]['start'] as DateTime;
+                  
+                  final monthStr = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][date.month - 1];
+                  final displayStr = '$monthStr\n${date.day}';
+                  
                   return Padding(
                     padding: const EdgeInsets.only(top: 8.0),
                     child: Text(
-                      DateFormat('MMM').format(date),
+                      displayStr,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.secondary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.5),
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                        height: 1.2,
                       ),
                     ),
                   );
@@ -249,16 +309,17 @@ class StatsPage extends HookConsumerWidget {
           ),
           borderData: FlBorderData(show: false),
           minX: 0,
-          maxX: 5,
+          maxX: (displayData.length - 1).toDouble().clamp(1.0, double.infinity),
           minY: 0,
           maxY: maxY,
           lineBarsData: [
             LineChartBarData(
-              spots: List.generate(6, (index) {
-                return FlSpot(index.toDouble(), counts[index].toDouble());
+              spots: List.generate(displayData.length, (index) {
+                return FlSpot(index.toDouble(), (displayData[index]['days'] as int).toDouble());
               }),
               isCurved: true,
-              color: Theme.of(context).colorScheme.secondary,
+              curveSmoothness: 0.3,
+              color: Theme.of(context).colorScheme.primary,
               barWidth: 3,
               isStrokeCapRound: true,
               dotData: FlDotData(
@@ -274,7 +335,14 @@ class StatsPage extends HookConsumerWidget {
               ),
               belowBarData: BarAreaData(
                 show: true,
-                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+                gradient: LinearGradient(
+                  colors: [
+                    Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
+                    Theme.of(context).colorScheme.primary.withValues(alpha: 0.0),
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
               ),
             ),
           ],
