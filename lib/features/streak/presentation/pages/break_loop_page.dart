@@ -3,6 +3,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:unloop/features/streak/presentation/controllers/streak_controller.dart';
+import 'package:unloop/features/streak/domain/break_instance.dart';
 
 class BreakLoopPage extends HookConsumerWidget {
   const BreakLoopPage({super.key});
@@ -14,12 +15,23 @@ class BreakLoopPage extends HookConsumerWidget {
     final selectedTime = useState<TimeOfDay?>(null);
     final reasonController = useTextEditingController();
 
+    // Track selected reason IDs
+    final selectedReasonIds = useState<Set<String>>({});
+    final showAllReasons = useState(false);
+
     void submit() {
       final notifier = ref.read(streakControllerProvider.notifier);
-      final reason = reasonController.text.trim();
-      
+
+      // Combine IDs and custom notes
+      final reasons = selectedReasonIds.value.toList();
+      final customText = reasonController.text.trim();
+
+      if (customText.isNotEmpty) {
+        reasons.add(customText);
+      }
+
       if (!isPastTime.value) {
-        notifier.resetStreak(reason: reason);
+        notifier.resetStreak(reasons: reasons);
       } else {
         final now = DateTime.now();
         final date = selectedDate.value ?? now;
@@ -38,14 +50,22 @@ class BreakLoopPage extends HookConsumerWidget {
           );
           return;
         }
-        notifier.logPastBreak(breakDateTime, reason: reason);
+        notifier.logPastBreak(breakDateTime, reasons: reasons);
       }
       Navigator.of(context).pop();
     }
 
+    // Determine which reasons to show
+    final displayReasons = showAllReasons.value
+        ? BreakReason.all
+        : BreakReason.all.sublist(0, 5);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Log Break', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Log Break',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         centerTitle: true,
       ),
       body: SafeArea(
@@ -57,7 +77,9 @@ class BreakLoopPage extends HookConsumerWidget {
               // Segmented Control
               Container(
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 padding: const EdgeInsets.all(4),
@@ -116,18 +138,35 @@ class BreakLoopPage extends HookConsumerWidget {
                         },
                         borderRadius: BorderRadius.circular(12),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 16,
+                            horizontal: 12,
+                          ),
                           decoration: BoxDecoration(
-                            border: Border.all(color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)),
+                            border: Border.all(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.outline.withValues(alpha: 0.3),
+                            ),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Row(
                             children: [
-                              Icon(Icons.calendar_today, size: 20, color: Theme.of(context).colorScheme.primary),
+                              Icon(
+                                Icons.calendar_today,
+                                size: 20,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                               const SizedBox(width: 12),
                               Text(
-                                selectedDate.value != null ? DateFormat.yMMMd().format(selectedDate.value!) : 'Select Date',
-                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                selectedDate.value != null
+                                    ? DateFormat.yMMMd().format(
+                                        selectedDate.value!,
+                                      )
+                                    : 'Select Date',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ],
                           ),
@@ -148,18 +187,33 @@ class BreakLoopPage extends HookConsumerWidget {
                         },
                         borderRadius: BorderRadius.circular(12),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 16,
+                            horizontal: 12,
+                          ),
                           decoration: BoxDecoration(
-                            border: Border.all(color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)),
+                            border: Border.all(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.outline.withValues(alpha: 0.3),
+                            ),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Row(
                             children: [
-                              Icon(Icons.access_time, size: 20, color: Theme.of(context).colorScheme.primary),
+                              Icon(
+                                Icons.access_time,
+                                size: 20,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                               const SizedBox(width: 12),
                               Text(
-                                selectedTime.value != null ? selectedTime.value!.format(context) : 'Select Time',
-                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                selectedTime.value != null
+                                    ? selectedTime.value!.format(context)
+                                    : 'Select Time',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ],
                           ),
@@ -171,48 +225,164 @@ class BreakLoopPage extends HookConsumerWidget {
                 const SizedBox(height: 32),
               ],
 
-              Text(
-                'Add a note (Optional)',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ),
-              const SizedBox(height: 16),
               Expanded(
-                child: TextField(
-                  controller: reasonController,
-                  maxLines: null,
-                  expands: true,
-                  textAlignVertical: TextAlignVertical.top,
-                  decoration: InputDecoration(
-                    hintText: 'Why did you break it? What did you learn?',
-                    filled: true,
-                    fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(
-                        color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Why did this happen?',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                       ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(
-                        color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 12,
+                        children: [
+                          ...displayReasons.map((reason) {
+                            final isSelected = selectedReasonIds.value.contains(
+                              reason.id,
+                            );
+                            return FilterChip(
+                              label: Text(reason.title),
+                              selected: isSelected,
+                              onSelected: (selected) {
+                                final newSet = Set<String>.from(
+                                  selectedReasonIds.value,
+                                );
+                                if (selected) {
+                                  newSet.add(reason.id);
+                                } else {
+                                  newSet.remove(reason.id);
+                                }
+                                selectedReasonIds.value = newSet;
+                              },
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest
+                                  .withValues(alpha: 0.3),
+                              selectedColor: Theme.of(
+                                context,
+                              ).colorScheme.primary.withValues(alpha: 0.2),
+                              checkmarkColor: Theme.of(
+                                context,
+                              ).colorScheme.primary,
+                              labelStyle: TextStyle(
+                                fontSize: 12,
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                                color: isSelected
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context).colorScheme.onSurface
+                                          .withValues(alpha: 0.8),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: BorderSide(
+                                  color: isSelected
+                                      ? Theme.of(context).colorScheme.primary
+                                            .withValues(alpha: 0.5)
+                                      : Theme.of(context).colorScheme.outline
+                                            .withValues(alpha: 0.1),
+                                ),
+                              ),
+                            );
+                          }),
+
+                          if (!showAllReasons.value)
+                            ActionChip(
+                              label: const Text('View All'),
+                              avatar: const Icon(Icons.expand_more, size: 16),
+                              onPressed: () => showAllReasons.value = true,
+                              backgroundColor: Colors.transparent,
+                              labelStyle: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.secondary,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: BorderSide(
+                                  color: Theme.of(context).colorScheme.secondary
+                                      .withValues(alpha: 0.3),
+                                ),
+                              ),
+                            ),
+                          if (showAllReasons.value)
+                            ActionChip(
+                              label: const Text('Show Less'),
+                              avatar: const Icon(Icons.expand_less, size: 16),
+                              onPressed: () => showAllReasons.value = false,
+                              backgroundColor: Colors.transparent,
+                              labelStyle: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.secondary,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: BorderSide(
+                                  color: Theme.of(context).colorScheme.secondary
+                                      .withValues(alpha: 0.3),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(
-                        color: Theme.of(context).colorScheme.primary,
-                        width: 2,
+                      const SizedBox(height: 24),
+                      TextField(
+                        controller: reasonController,
+                        maxLines: 4,
+                        minLines: 2,
+                        decoration: InputDecoration(
+                          hintText: 'Add a custom reason (optional)....',
+                          hintStyle: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurface.withValues(alpha: 0.6),
+                          ),
+                          filled: true,
+                          fillColor: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest
+                              .withValues(alpha: 0.2),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.outline.withValues(alpha: 0.2),
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.outline.withValues(alpha: 0.2),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.primary.withValues(alpha: 0.5),
+                              width: 2,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 24),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
 
               ElevatedButton(
                 onPressed: submit,
@@ -261,7 +431,9 @@ class _SegmentButton extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected ? Theme.of(context).colorScheme.surface : Colors.transparent,
+          color: isSelected
+              ? Theme.of(context).colorScheme.surface
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
           boxShadow: isSelected
               ? [
@@ -269,7 +441,7 @@ class _SegmentButton extends StatelessWidget {
                     color: Colors.black.withValues(alpha: 0.1),
                     blurRadius: 4,
                     offset: const Offset(0, 2),
-                  )
+                  ),
                 ]
               : null,
         ),
@@ -280,7 +452,9 @@ class _SegmentButton extends StatelessWidget {
               fontWeight: FontWeight.bold,
               color: isSelected
                   ? Theme.of(context).colorScheme.onSurface
-                  : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                  : Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.4),
             ),
           ),
         ),

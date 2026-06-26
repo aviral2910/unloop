@@ -4,15 +4,16 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:unloop/features/streak/presentation/controllers/streak_controller.dart';
 import 'package:unloop/features/streak/domain/soul_badge.dart';
+import 'package:unloop/features/streak/domain/break_instance.dart';
 import 'package:unloop/core/constants/app_constants.dart';
 
 class _StreakPeriod {
   final DateTime start;
   final DateTime end;
-  final String? reason;
+  final List<String> reasons;
   final DateTime createdAt;
 
-  _StreakPeriod({required this.start, required this.end, this.reason, required this.createdAt});
+  _StreakPeriod({required this.start, required this.end, this.reasons = const [], required this.createdAt});
 
   bool get canDelete => DateTime.now().difference(createdAt).inDays <= AppConstants.maxDeletableDays;
 
@@ -42,7 +43,7 @@ class HistoryPage extends HookConsumerWidget {
       allPeriods.add(_StreakPeriod(
         start: start, 
         end: instance.timestamp, 
-        reason: instance.reason, 
+        reasons: instance.reasons, 
         createdAt: instance.createdAt
       ));
     }
@@ -189,7 +190,7 @@ class HistoryPage extends HookConsumerWidget {
                                 ],
                               ),
                               children: [
-                                if (period.reason != null && period.reason!.isNotEmpty) ...[
+                                if (period.reasons.isNotEmpty) ...[
                                   const SizedBox(height: 8),
                                   Container(
                                     width: double.infinity,
@@ -211,7 +212,7 @@ class HistoryPage extends HookConsumerWidget {
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
-                                          period.reason!,
+                                          period.reasons.map((r) => BreakReason.getTitleById(r)).join(', '),
                                           style: TextStyle(
                                             fontSize: 14,
                                             color: Theme.of(context).colorScheme.onSurface,

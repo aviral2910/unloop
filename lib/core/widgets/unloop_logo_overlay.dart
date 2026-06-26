@@ -8,6 +8,7 @@ void showUnloopLogoOverlay(BuildContext context) {
   showGeneralDialog(
     context: context,
     pageBuilder: (context, animation, secondaryAnimation) {
+      _cachedShards = null; // Clear shards cache so they are random every time
       return const UnloopLogoOverlay();
     },
     barrierDismissible: true,
@@ -450,9 +451,7 @@ List<Shard> generateSharedShards(Size size) {
     return _cachedShards!;
   }
 
-  final random = Random(
-    42,
-  ); // deterministic seed so it looks identical every time
+  final random = Random(); // Random seed every time
   final List<Shard> shards = [];
 
   final center = Offset(size.width / 2, size.height / 2);
@@ -654,13 +653,12 @@ class _CrackPainter extends CustomPainter {
     final shards = generateSharedShards(size);
     final center = Offset(size.width / 2, size.height / 2);
 
-    // Start cracks earlier and make them grow slower (over 1.5s instead of 0.5s)
-    // Event 1: starts at 8.0s
-    double i1 = (time - 8.0).clamp(0.0, 1.5) / 1.5;
-    // Event 2: starts at 9.0s
-    double i2 = (time - 9.0).clamp(0.0, 1.5) / 1.5;
-    // Event 3: starts at 10.0s
-    double i3 = (time - 10.0).clamp(0.0, 1.5) / 1.5;
+    // Event 1: starts at 7.3s (75% max speed)
+    double i1 = (time - 7.3).clamp(0.0, 1.5) / 1.5;
+    // Event 2: starts at 8.3s
+    double i2 = (time - 8.3).clamp(0.0, 1.5) / 1.5;
+    // Event 3: starts at 9.2s (about to escape)
+    double i3 = (time - 9.2).clamp(0.0, 1.5) / 1.5;
 
     if (i1 == 0.0) return;
 

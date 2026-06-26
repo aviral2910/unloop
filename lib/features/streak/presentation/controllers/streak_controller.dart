@@ -1,10 +1,10 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:unloop/features/streak/data/streak_repository.dart';
 import 'package:unloop/features/streak/domain/soul_badge.dart';
-import 'package:unloop/features/streak/domain/streak_instance.dart';
+import 'package:unloop/features/streak/domain/break_instance.dart';
 
 class StreakState {
-  final List<StreakInstance> history;
+  final List<BreakInstance> history;
   final Map<String, int> badgeCounts;
 
   StreakState({
@@ -13,7 +13,7 @@ class StreakState {
   });
 
   StreakState copyWith({
-    List<StreakInstance>? history,
+    List<BreakInstance>? history,
     Map<String, int>? badgeCounts,
   }) {
     return StreakState(
@@ -43,7 +43,7 @@ class StreakState {
 final streakControllerProvider = NotifierProvider<StreakController, StreakState>(StreakController.new);
 
 class StreakController extends Notifier<StreakState> {
-  Map<String, int> _computeBadgeCounts(List<StreakInstance> history) {
+  Map<String, int> _computeBadgeCounts(List<BreakInstance> history) {
     final Map<String, int> counts = {};
     for (var badge in SoulBadge.all) {
       counts[badge.id] = 0;
@@ -87,7 +87,7 @@ class StreakController extends Notifier<StreakState> {
       Future.microtask(() {
         _initFirstStreak(now);
       });
-      final initialInstance = StreakInstance(timestamp: now, createdAt: now);
+      final initialInstance = BreakInstance(timestamp: now, createdAt: now);
       return StreakState(
         history: [initialInstance],
         badgeCounts: _computeBadgeCounts([initialInstance]),
@@ -101,18 +101,18 @@ class StreakController extends Notifier<StreakState> {
   }
 
   Future<void> _initFirstStreak(DateTime time) async {
-    await ref.read(streakRepositoryProvider).addInstance(StreakInstance(timestamp: time, createdAt: time));
+    await ref.read(streakRepositoryProvider).addInstance(BreakInstance(timestamp: time, createdAt: time));
   }
 
-  Future<void> resetStreak({String? reason}) async {
+  Future<void> resetStreak({List<String> reasons = const []}) async {
     final now = DateTime.now();
-    await ref.read(streakRepositoryProvider).addInstance(StreakInstance(timestamp: now, createdAt: now, reason: reason));
+    await ref.read(streakRepositoryProvider).addInstance(BreakInstance(timestamp: now, createdAt: now, reasons: reasons));
     state = state.copyWith(history: ref.read(streakRepositoryProvider).getInstances());
     await checkAndUnlockSouls();
   }
 
-  Future<void> logPastBreak(DateTime date, {String? reason}) async {
-    await ref.read(streakRepositoryProvider).addInstance(StreakInstance(timestamp: date, createdAt: DateTime.now(), reason: reason));
+  Future<void> logPastBreak(DateTime date, {List<String> reasons = const []}) async {
+    await ref.read(streakRepositoryProvider).addInstance(BreakInstance(timestamp: date, createdAt: DateTime.now(), reasons: reasons));
     state = state.copyWith(history: ref.read(streakRepositoryProvider).getInstances());
     await checkAndUnlockSouls();
   }
@@ -134,7 +134,7 @@ class StreakController extends Notifier<StreakState> {
     final repo = ref.read(streakRepositoryProvider);
     final currentHistory = repo.getInstances();
     for (var date in dates) {
-      currentHistory.add(StreakInstance(
+      currentHistory.add(BreakInstance(
         timestamp: date, 
         createdAt: createdAt ?? date,
       ));
@@ -146,13 +146,13 @@ class StreakController extends Notifier<StreakState> {
   }
 
   Future<void> setCurrentStreakStartDate(DateTime date) async {
-    final currentHistory = List<StreakInstance>.from(state.history);
+    final currentHistory = List<BreakInstance>.from(state.history);
     if (currentHistory.isNotEmpty) {
       final old = currentHistory.last;
-      currentHistory[currentHistory.length - 1] = StreakInstance(
+      currentHistory[currentHistory.length - 1] = BreakInstance(
         timestamp: date,
         createdAt: old.createdAt,
-        reason: old.reason,
+        reasons: old.reasons,
       );
       currentHistory.sort((a, b) => a.timestamp.compareTo(b.timestamp));
       await ref.read(streakRepositoryProvider).saveInstances(currentHistory);

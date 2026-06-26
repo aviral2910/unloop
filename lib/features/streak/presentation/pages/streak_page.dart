@@ -11,7 +11,7 @@ import 'package:unloop/features/streak/presentation/pages/badges_page.dart';
 import 'package:unloop/features/streak/presentation/pages/stats_page.dart';
 import 'package:unloop/features/streak/presentation/pages/history_page.dart';
 import 'package:unloop/features/streak/domain/soul_badge.dart';
-import 'package:unloop/features/streak/domain/streak_instance.dart';
+import 'package:unloop/features/streak/domain/break_instance.dart';
 import 'package:unloop/features/streak/presentation/pages/break_loop_page.dart';
 import 'package:unloop/features/streak/presentation/pages/uat_page.dart';
 import 'package:unloop/core/constants/app_constants.dart';
@@ -173,13 +173,13 @@ class _JourneyTab extends HookConsumerWidget {
 class _StreakPeriod {
   final DateTime start;
   final DateTime end;
-  final String? reason;
+  final List<String> reasons;
   final DateTime createdAt;
 
   _StreakPeriod({
     required this.start,
     required this.end,
-    this.reason,
+    this.reasons = const [],
     required this.createdAt,
   });
 
@@ -200,7 +200,7 @@ class _StreakPeriod {
   }
 }
 
-Widget _buildHistoryList(BuildContext context, List<StreakInstance> history) {
+Widget _buildHistoryList(BuildContext context, List<BreakInstance> history) {
   if (history.length <= 1) {
     return SliverToBoxAdapter(
       child: Padding(
@@ -225,7 +225,7 @@ Widget _buildHistoryList(BuildContext context, List<StreakInstance> history) {
       _StreakPeriod(
         start: history[i].timestamp,
         end: history[i + 1].timestamp,
-        reason: history[i + 1].reason,
+        reasons: history[i + 1].reasons,
         createdAt: history[i + 1].createdAt,
       ),
     );
@@ -510,7 +510,7 @@ class _AnimatedPeriodNode extends HookConsumerWidget {
   }
 
   Widget _buildEndCard(BuildContext context, WidgetRef ref) {
-    final reason = period.reason;
+    final reasons = period.reasons;
     final earnedBadges = SoulBadge.all
         .where((b) => period.duration.inDays >= b.requiredDays)
         .toList();
@@ -573,7 +573,7 @@ class _AnimatedPeriodNode extends HookConsumerWidget {
             ],
           ),
           children: [
-            if (reason != null && reason.trim().isNotEmpty) ...[
+            if (reasons.isNotEmpty) ...[
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
@@ -596,7 +596,7 @@ class _AnimatedPeriodNode extends HookConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      reason,
+                      reasons.map((r) => BreakReason.getTitleById(r)).join(', '),
                       style: TextStyle(
                         fontSize: 14,
                         color: Theme.of(context).colorScheme.onSurface,
