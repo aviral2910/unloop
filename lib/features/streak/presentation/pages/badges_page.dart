@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:unloop/features/streak/domain/soul_badge.dart';
 import 'package:unloop/features/streak/presentation/controllers/streak_controller.dart';
+import 'package:unloop/core/widgets/unloop_logo.dart';
 
 class BadgesPage extends HookConsumerWidget {
   const BadgesPage({super.key});
@@ -105,13 +106,26 @@ class _BadgeCard extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            badge.icon,
-            size: 40,
-            color: isUnlocked 
-                ? Theme.of(context).colorScheme.primary 
-                : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.15),
-          ),
+          if (badge.id == 'unlooped')
+            isUnlocked
+                ? const UnloopLogo(size: 40)
+                : ColorFiltered(
+                    colorFilter: const ColorFilter.matrix(<double>[
+                      0.2126, 0.7152, 0.0722, 0, 0,
+                      0.2126, 0.7152, 0.0722, 0, 0,
+                      0.2126, 0.7152, 0.0722, 0, 0,
+                      0,      0,      0,      0.3, 0, // Grayscale with 0.3 opacity
+                    ]),
+                    child: const UnloopLogo(size: 40),
+                  )
+          else
+            Icon(
+              badge.icon,
+              size: 40,
+              color: isUnlocked 
+                  ? Theme.of(context).colorScheme.primary 
+                  : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.15),
+            ),
           const SizedBox(height: 16),
           Text(
             badge.name,
@@ -137,20 +151,42 @@ class _BadgeCard extends StatelessWidget {
             ),
           ),
           if (isUnlocked) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                'Earned $count ${count == 1 ? 'time' : 'times'}',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.primary,
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+                    blurRadius: 8,
+                    spreadRadius: -2,
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.star,
+                    size: 10,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'EARNED $count×',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

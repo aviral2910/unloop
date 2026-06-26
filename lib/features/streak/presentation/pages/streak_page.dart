@@ -35,6 +35,7 @@ class StreakPage extends HookConsumerWidget {
           ),
           actions: const [UatButton()],
           bottom: TabBar(
+            dividerColor: Colors.white.withOpacity(0.2),
             indicatorColor: Theme.of(context).colorScheme.primary,
             labelColor: Theme.of(context).colorScheme.primary,
             unselectedLabelColor: Theme.of(
