@@ -10,6 +10,8 @@ class UatPage extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final useCurrentTimeForCreatedAt = useState(false);
+    final monthsToGenerate = useState<double>(3);
+    final maxReasons = useState<double>(3);
 
     return Scaffold(
       appBar: AppBar(
@@ -111,6 +113,68 @@ class UatPage extends HookConsumerWidget {
                 const SnackBar(content: Text('All data wiped.')),
               );
             },
+          ),
+          const Divider(height: 32),
+          Text(
+            'Generate Random Data',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Months to generate: ${monthsToGenerate.value.round()}',
+                  style: const TextStyle(fontWeight: FontWeight.w500),
+                ),
+                Slider(
+                  value: monthsToGenerate.value,
+                  min: 1,
+                  max: 120,
+                  divisions: 119,
+                  label: monthsToGenerate.value.round().toString(),
+                  onChanged: (val) => monthsToGenerate.value = val,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Max reasons per fall: ${maxReasons.value.round()}',
+                  style: const TextStyle(fontWeight: FontWeight.w500),
+                ),
+                Slider(
+                  value: maxReasons.value,
+                  min: 1,
+                  max: 5,
+                  divisions: 4,
+                  label: maxReasons.value.round().toString(),
+                  onChanged: (val) => maxReasons.value = val,
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () async {
+                      await ref.read(streakControllerProvider.notifier).injectRandomData(
+                        monthsToGenerate.value.round(),
+                        maxReasons.value.round(),
+                      );
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Random history generated successfully!')),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.auto_awesome),
+                    label: const Text('GENERATE DATA'),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

@@ -203,21 +203,53 @@ class HistoryPage extends HookConsumerWidget {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          'Reason for breaking:',
+                                          'REASON',
                                           style: TextStyle(
-                                            fontSize: 12,
+                                            fontSize: 10,
                                             fontWeight: FontWeight.bold,
-                                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                                            letterSpacing: 1.2,
+                                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                                           ),
                                         ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          period.reasons.map((r) => BreakReason.getTitleById(r)).join(', '),
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            color: Theme.of(context).colorScheme.onSurface,
+                                        const SizedBox(height: 6),
+                                        if (period.reasons.length == 1)
+                                          Text(
+                                            BreakReason.getTitleById(period.reasons.first),
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              color: Theme.of(context).colorScheme.onSurface,
+                                            ),
+                                          )
+                                        else
+                                          Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: period.reasons.map((r) {
+                                              return Padding(
+                                                padding: const EdgeInsets.only(bottom: 4),
+                                                child: Row(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      '• ',
+                                                      style: TextStyle(
+                                                        fontSize: 14,
+                                                        color: Theme.of(context).colorScheme.onSurface,
+                                                      ),
+                                                    ),
+                                                    Expanded(
+                                                      child: Text(
+                                                        BreakReason.getTitleById(r),
+                                                        style: TextStyle(
+                                                          fontSize: 14,
+                                                          color: Theme.of(context).colorScheme.onSurface,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              );
+                                            }).toList(),
                                           ),
-                                        ),
                                       ],
                                     ),
                                   ),
@@ -241,7 +273,7 @@ class HistoryPage extends HookConsumerWidget {
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(Icons.auto_awesome, size: 14, color: primaryColor),
+                                              Icon(badge.icon, size: 14, color: primaryColor),
                                               const SizedBox(width: 4),
                                               Text(
                                                 badge.name,

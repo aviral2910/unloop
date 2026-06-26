@@ -2,6 +2,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:unloop/features/streak/data/streak_repository.dart';
 import 'package:unloop/features/streak/domain/soul_badge.dart';
 import 'package:unloop/features/streak/domain/break_instance.dart';
+import 'dart:math' as math;
 
 class StreakState {
   final List<BreakInstance> history;
@@ -141,6 +142,54 @@ class StreakController extends Notifier<StreakState> {
     }
     currentHistory.sort((a, b) => a.timestamp.compareTo(b.timestamp));
     await repo.saveInstances(currentHistory);
+    state = state.copyWith(history: repo.getInstances());
+    await checkAndUnlockSouls();
+  }
+
+  Future<void> injectRandomData(int months, int maxReasonsPerDay) async {
+    final repo = ref.read(streakRepositoryProvider);
+    final now = DateTime.now();
+    final startDate = now.subtract(Duration(days: months * 30));
+    
+    await repo.wipeHistory();
+    List<BreakInstance> newHistory = [];
+    newHistory.add(BreakInstance(timestamp: startDate, createdAt: startDate));
+    
+    final random = math.Random();
+    DateTime currentDate = startDate;
+    
+    while (currentDate.isBefore(now)) {
+      currentDate = currentDate.add(const Duration(days: 1));
+      
+      // ~15% chance of falling on a given day
+      if (random.nextDouble() < 0.15) {
+        final fallTime = DateTime(
+          currentDate.year,
+          currentDate.month,
+          currentDate.day,
+          random.nextInt(24),
+          random.nextInt(60),
+        );
+        
+        if (fallTime.isAfter(now)) continue;
+        
+        int numReasons = random.nextInt(maxReasonsPerDay) + 1;
+        List<BreakReason> availableReasons = List.from(BreakReason.all);
+        availableReasons.removeWhere((r) => r.id == 'other');
+        availableReasons.shuffle();
+        
+        List<String> selectedReasons = availableReasons.take(numReasons).map((r) => r.id).toList();
+        
+        newHistory.add(BreakInstance(
+          timestamp: fallTime,
+          createdAt: fallTime,
+          reasons: selectedReasons,
+        ));
+      }
+    }
+    
+    newHistory.sort((a, b) => a.timestamp.compareTo(b.timestamp));
+    await repo.saveInstances(newHistory);
     state = state.copyWith(history: repo.getInstances());
     await checkAndUnlockSouls();
   }
