@@ -13,6 +13,7 @@ import 'package:unloop/features/streak/presentation/pages/history_page.dart';
 import 'package:unloop/features/streak/domain/soul_badge.dart';
 import 'package:unloop/features/streak/domain/break_instance.dart';
 import 'package:unloop/features/streak/presentation/pages/break_loop_page.dart';
+import 'package:unloop/features/streak/presentation/pages/onboarding_page.dart';
 import 'package:unloop/features/streak/presentation/pages/uat_page.dart';
 import 'package:unloop/core/constants/app_constants.dart';
 import 'package:unloop/core/widgets/unloop_logo.dart';
@@ -25,6 +26,11 @@ class StreakPage extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final streakState = ref.watch(streakControllerProvider);
+    if (streakState.history.isEmpty) {
+      return const OnboardingPage();
+    }
+
     return DefaultTabController(
       length: 3,
       child: Scaffold(

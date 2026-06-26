@@ -84,14 +84,9 @@ class StreakController extends Notifier<StreakState> {
     final history = repository.getInstances();
     
     if (history.isEmpty) {
-      final now = DateTime.now();
-      Future.microtask(() {
-        _initFirstStreak(now);
-      });
-      final initialInstance = BreakInstance(timestamp: now, createdAt: now);
       return StreakState(
-        history: [initialInstance],
-        badgeCounts: _computeBadgeCounts([initialInstance]),
+        history: [],
+        badgeCounts: _computeBadgeCounts([]),
       );
     }
     
@@ -101,8 +96,11 @@ class StreakController extends Notifier<StreakState> {
     );
   }
 
-  Future<void> _initFirstStreak(DateTime time) async {
-    await ref.read(streakRepositoryProvider).addInstance(BreakInstance(timestamp: time, createdAt: time));
+  Future<void> logBreak(List<String> reasons) async {
+    final now = DateTime.now();
+    await ref.read(streakRepositoryProvider).addInstance(BreakInstance(timestamp: now, createdAt: now, reasons: reasons));
+    state = state.copyWith(history: ref.read(streakRepositoryProvider).getInstances());
+    await checkAndUnlockSouls();
   }
 
   Future<void> resetStreak({List<String> reasons = const []}) async {
@@ -128,6 +126,19 @@ class StreakController extends Notifier<StreakState> {
   Future<void> wipeAllData() async {
     await ref.read(streakRepositoryProvider).wipeHistory();
     state = state.copyWith(history: ref.read(streakRepositoryProvider).getInstances());
+    await checkAndUnlockSouls();
+  }
+
+  Future<void> startJourney(List<String> selectedReasons) async {
+    final repo = ref.read(streakRepositoryProvider);
+    final now = DateTime.now();
+    final initialInstance = BreakInstance(
+      timestamp: now,
+      createdAt: now,
+      reasons: selectedReasons,
+    );
+    await repo.saveInstances([initialInstance]);
+    state = state.copyWith(history: repo.getInstances());
     await checkAndUnlockSouls();
   }
 

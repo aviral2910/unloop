@@ -53,9 +53,6 @@ class StreakRepository {
     await _prefs.remove('break_created_at_map');
 
     await _prefs.remove(_storageKey);
-    // automatically seed with now so the app doesn't break
-    final now = DateTime.now();
-    await addInstance(BreakInstance(timestamp: now, createdAt: now));
   }
 
   int getTargetDays() {
