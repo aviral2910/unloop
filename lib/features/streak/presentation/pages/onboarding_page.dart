@@ -4,6 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:unloop/core/widgets/unloop_logo.dart';
 import 'package:unloop/features/streak/domain/break_instance.dart';
 import 'package:unloop/features/streak/presentation/controllers/streak_controller.dart';
+import 'package:unloop/features/streak/presentation/pages/streak_page.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 class OnboardingPage extends HookConsumerWidget {
@@ -61,6 +62,11 @@ class OnboardingPage extends HookConsumerWidget {
                     await ref
                         .read(streakControllerProvider.notifier)
                         .startJourney(selectedReasons.value.toList());
+                    if (context.mounted) {
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(builder: (context) => const StreakPage()),
+                      );
+                    }
                   },
                 ),
               ],
@@ -126,7 +132,7 @@ class _WhyJourneyScreen extends HookWidget {
                       ),
                       const SizedBox(height: 64),
                       Text(
-                        'The Soul Journey',
+                        'Retention Unloop',
                         style: TextStyle(
                           fontSize: 32,
                           fontWeight: FontWeight.w800,
@@ -148,19 +154,29 @@ class _WhyJourneyScreen extends HookWidget {
                           ),
                           children: [
                             const TextSpan(
-                              text: 'Track your progress and break free from ',
+                              text: 'Break free from ',
                             ),
-                            TextSpan(
-                              text: 'Porn and Masturbation Addiction'
-                                  .toUpperCase(),
+                            const TextSpan(
+                              text: 'PMO (Porn, Masturbation & Orgasm)',
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 color: Color(0xFFFFD700), // Golden color
                               ),
                             ),
                             const TextSpan(
+                              text: ' and preserve your ',
+                            ),
+                            TextSpan(
+                              text: 'Vital Energy'
+                                  .toUpperCase(),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFFFFD700), // Golden color
+                              ),
+                            ),
+                            const TextSpan(
                               text:
-                                  '.\nUnlock souls as you build a healthier relationship with your mind.',
+                                  '.\nLet your mind\'s reward system naturally heal as you master your impulses.',
                             ),
                           ],
                         ),
@@ -168,7 +184,7 @@ class _WhyJourneyScreen extends HookWidget {
                       const SizedBox(height: 32),
                       const _FeatureRow(
                         icon: Icons.auto_graph,
-                        text: 'Visualize your progress over time',
+                        text: 'Track your days of true self-mastery',
                       ),
                       const SizedBox(height: 16),
                       const _FeatureRow(
@@ -177,8 +193,8 @@ class _WhyJourneyScreen extends HookWidget {
                       ),
                       const SizedBox(height: 16),
                       const _FeatureRow(
-                        icon: Icons.emoji_events,
-                        text: 'Unlock mystical souls as you succeed',
+                        icon: Icons.energy_savings_leaf,
+                        text: 'Preserve your vital energy for good',
                       ),
                     ]
                     .animate(interval: 50.ms)
@@ -206,7 +222,7 @@ class _WhyJourneyScreen extends HookWidget {
                     ),
                   ),
                   child: const Text(
-                    'Continue',
+                    'Enter the Unloop',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -295,12 +311,12 @@ class _PersonalizeTriggersScreen extends StatelessWidget {
                     'Know Your Triggers',
                     style: TextStyle(
                       fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
+                      fontWeight: FontWeight.bold,
+                      height: 1.2,
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
-                  ),
-                  const SizedBox(height: 12),
+                  ).animate().fadeIn(duration: 800.ms).slideY(begin: 0.2),
+                  const SizedBox(height: 16),
                   Text(
                     'Select up to 5 triggers that you want to be mindful of. We will use these to personalize your insights.',
                     style: TextStyle(
