@@ -30,7 +30,20 @@ class JourneyRepository {
     }
   }
 
+  DateTime? getJourneyStartDate() {
+    final iso = _prefs.getString('journey_start_date');
+    if (iso != null) {
+      return DateTime.tryParse(iso);
+    }
+    return null;
+  }
+
+  Future<void> saveJourneyStartDate(DateTime date) async {
+    await _prefs.setString('journey_start_date', date.toIso8601String());
+  }
+
   Future<void> wipeJourneyData() async {
     await _prefs.remove(_completedNodesKey);
+    await _prefs.remove('journey_start_date');
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -13,153 +15,345 @@ class CognitiveTrapTemplate extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final payload = node.payload;
-    final String question = payload['question'];
-    final List<Map<String, dynamic>> options = List<Map<String, dynamic>>.from(payload['options']);
-    final String explanation = payload['explanation'];
+    final String question = payload['question'] ?? 'Identify the trap.';
+    final List<Map<String, dynamic>> options = List<Map<String, dynamic>>.from(
+      payload['options'] ?? [],
+    );
+    final String explanation =
+        payload['explanation'] ?? 'This is how your brain tricked you.';
 
     final selectedIndex = useState<int?>(null);
     final showExplanation = useState(false);
+    final isTimerExpired = useState(false);
+
+    // 5-second draining timer
+    final timerController = useAnimationController(
+      duration: const Duration(seconds: 5),
+    );
+
+    useEffect(() {
+      timerController.forward();
+      timerController.addStatusListener((status) {
+        if (status == AnimationStatus.completed && !showExplanation.value) {
+          isTimerExpired.value = true;
+          showExplanation.value = true; // Auto-fail
+        }
+      });
+      return null;
+    }, []);
 
     void completeLesson() {
       ref.read(journeyControllerProvider.notifier).markNodeAsCompleted(node.id);
       Navigator.of(context).pop();
     }
 
+    void handleSelection(int index) {
+      if (showExplanation.value) return;
+
+      timerController.stop();
+      selectedIndex.value = index;
+
+      final isCorrect = options[index]['is_correct'] as bool;
+      if (isCorrect) {
+        showExplanation.value = true;
+      } else {
+        showExplanation.value = true;
+      }
+    }
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(node.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-        centerTitle: true,
-        backgroundColor: Colors.transparent,
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 32),
-              Text(
-                question,
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  height: 1.3,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ).animate().fadeIn(duration: 500.ms).slideY(begin: 0.2, end: 0),
-              const SizedBox(height: 48),
-              ...List.generate(options.length, (index) {
-                final option = options[index];
-                final isSelected = selectedIndex.value == index;
-                final isCorrect = option['is_correct'] as bool;
-                
-                Color borderColor = Theme.of(context).colorScheme.outline.withValues(alpha: 0.2);
-                Color bgColor = Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3);
-
-                if (showExplanation.value) {
-                  if (isCorrect) {
-                    borderColor = Colors.green;
-                    bgColor = Colors.green.withValues(alpha: 0.1);
-                  } else if (isSelected && !isCorrect) {
-                    borderColor = Colors.red;
-                    bgColor = Colors.red.withValues(alpha: 0.1);
-                  }
-                } else if (isSelected) {
-                  borderColor = Theme.of(context).colorScheme.primary;
-                  bgColor = Theme.of(context).colorScheme.primary.withValues(alpha: 0.1);
-                }
-
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 16.0),
-                  child: InkWell(
-                    onTap: showExplanation.value
-                        ? null
-                        : () {
-                            selectedIndex.value = index;
-                            if (isCorrect) {
-                              showExplanation.value = true;
-                            } else {
-                              // Shake effect or feedback could go here
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Not quite. Think about it again.')),
-                              );
-                            }
-                          },
-                    borderRadius: BorderRadius.circular(16),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: bgColor,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: borderColor, width: 2),
-                      ),
-                      child: Text(
-                        option['text'],
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                    ),
-                  ).animate().fadeIn(delay: (200 * index).ms).slideX(),
-                );
-              }),
-              const Spacer(),
-              if (showExplanation.value) ...[
-                Container(
-                  padding: const EdgeInsets.all(20),
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          // Background pulses red as time runs out
+          AnimatedBuilder(
+            animation: timerController,
+            builder: (context, child) {
+              final progress = timerController.value;
+              return Positioned.fill(
+                child: Container(
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.3),
+                    gradient: RadialGradient(
+                      center: Alignment.center,
+                      radius: 1.5,
+                      colors: [
+                        showExplanation.value
+                            ? (isTimerExpired.value ||
+                                      (selectedIndex.value != null &&
+                                          !options[selectedIndex
+                                              .value!]['is_correct'])
+                                  ? Colors.red.shade900.withValues(alpha: 0.3)
+                                  : Colors.green.shade900.withValues(
+                                      alpha: 0.3,
+                                    ))
+                            : Color.lerp(
+                                Colors.black,
+                                Colors.red.shade900.withValues(alpha: 0.6),
+                                math.pow(progress, 3).toDouble(),
+                              )!,
+                        Colors.black,
+                      ],
                     ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+              );
+            },
+          ),
+
+          SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Header & Timer
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24.0,
+                    vertical: 16.0,
+                  ),
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          Icon(Icons.lightbulb, color: Theme.of(context).colorScheme.secondary),
-                          const SizedBox(width: 8),
-                          Text(
-                            'The Truth',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: Theme.of(context).colorScheme.secondary,
-                            ),
-                          ),
-                        ],
+                      IconButton(
+                        icon: const Icon(Icons.close, color: Colors.white70),
+                        onPressed: () => Navigator.of(context).pop(),
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        explanation,
-                        style: TextStyle(
-                          fontSize: 14,
-                          height: 1.5,
-                          color: Theme.of(context).colorScheme.onSurface,
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: AnimatedBuilder(
+                          animation: timerController,
+                          builder: (context, child) {
+                            return ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: LinearProgressIndicator(
+                                value: 1.0 - timerController.value,
+                                minHeight: 8,
+                                backgroundColor: Colors.white12,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  showExplanation.value
+                                      ? Colors.white24
+                                      : Color.lerp(
+                                          Colors.greenAccent,
+                                          Colors.redAccent,
+                                          timerController.value,
+                                        )!,
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ),
+                      const SizedBox(width: 48), // Balance for close button
                     ],
                   ),
-                ).animate().fadeIn().slideY(begin: 0.2),
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: completeLesson,
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                ),
+
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32.0),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Question Text
+                        Text(
+                          question,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w900,
+                            height: 1.3,
+                            color: Colors.white,
+                            letterSpacing: 1.0,
+                          ),
+                        ).animate().fadeIn(duration: 500.ms).slideY(begin: 0.1),
+
+                        const SizedBox(height: 64),
+
+                        // Options
+                        ...List.generate(options.length, (index) {
+                          final option = options[index];
+                          final isSelected = selectedIndex.value == index;
+                          final isCorrect = option['is_correct'] as bool;
+
+                          Color borderColor = Colors.white24;
+                          Color bgColor = Colors.white.withValues(alpha: 0.05);
+                          Color textColor = Colors.white;
+
+                          if (showExplanation.value) {
+                            if (isCorrect) {
+                              borderColor = Colors.greenAccent;
+                              bgColor = Colors.greenAccent.withValues(
+                                alpha: 0.1,
+                              );
+                              textColor = Colors.greenAccent;
+                            } else if (isSelected && !isCorrect) {
+                              borderColor = Colors.redAccent;
+                              bgColor = Colors.redAccent.withValues(alpha: 0.1);
+                              textColor = Colors.redAccent;
+                            } else {
+                              borderColor = Colors.transparent;
+                              textColor = Colors.white38;
+                            }
+                          } else {
+                            borderColor = Colors.white.withValues(alpha: 0.2);
+                            bgColor = Colors.white.withValues(alpha: 0.1);
+                          }
+
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 16.0),
+                            child:
+                                GestureDetector(
+                                      onTap: () => handleSelection(index),
+                                      child: AnimatedContainer(
+                                        duration: const Duration(
+                                          milliseconds: 300,
+                                        ),
+                                        padding: const EdgeInsets.all(24),
+                                        decoration: BoxDecoration(
+                                          color: bgColor,
+                                          borderRadius: BorderRadius.circular(
+                                            24,
+                                          ),
+                                          border: Border.all(
+                                            color: borderColor,
+                                            width: 2,
+                                          ),
+                                          boxShadow:
+                                              showExplanation.value && isCorrect
+                                              ? [
+                                                  BoxShadow(
+                                                    color: Colors.greenAccent
+                                                        .withValues(alpha: 0.2),
+                                                    blurRadius: 20,
+                                                  ),
+                                                ]
+                                              : null,
+                                        ),
+                                        child: Text(
+                                          option['text'],
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.bold,
+                                            color: textColor,
+                                            letterSpacing: 1.0,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                    .animate()
+                                    .fadeIn(delay: (200 * index).ms)
+                                    .slideX(begin: 0.1),
+                          );
+                        }),
+                      ],
                     ),
                   ),
-                  child: const Text('Integrate Lesson', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                ).animate().fadeIn(delay: 500.ms),
-              ]
-            ],
+                ),
+
+                // Explanation Slide-up Panel
+                if (showExplanation.value)
+                  Container(
+                    padding: const EdgeInsets.all(32),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1A1A1A),
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(32),
+                      ),
+                      border: Border(
+                        top: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.1),
+                        ),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              isTimerExpired.value ||
+                                      (selectedIndex.value != null &&
+                                          !options[selectedIndex
+                                              .value!]['is_correct'])
+                                  ? Icons.warning_amber_rounded
+                                  : Icons.check_circle_outline,
+                              color:
+                                  isTimerExpired.value ||
+                                      (selectedIndex.value != null &&
+                                          !options[selectedIndex
+                                              .value!]['is_correct'])
+                                  ? Colors.redAccent
+                                  : Colors.greenAccent,
+                              size: 28,
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              isTimerExpired.value
+                                  ? 'TOO SLOW'
+                                  : (selectedIndex.value != null &&
+                                            options[selectedIndex
+                                                .value!]['is_correct']
+                                        ? 'CORRECT'
+                                        : 'TRAPPED'),
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 2.0,
+                                color:
+                                    isTimerExpired.value ||
+                                        (selectedIndex.value != null &&
+                                            !options[selectedIndex
+                                                .value!]['is_correct'])
+                                    ? Colors.redAccent
+                                    : Colors.greenAccent,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          explanation,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            height: 1.6,
+                            color: Colors.white70,
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: completeLesson,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: Colors.black,
+                              padding: const EdgeInsets.symmetric(vertical: 20),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            child: const Text(
+                              'Integrate Lesson',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                    ),
+                  ).animate().slideY(
+                    begin: 1.0,
+                    duration: 400.ms,
+                    curve: Curves.easeOutBack,
+                  ),
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

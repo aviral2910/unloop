@@ -5,15 +5,18 @@ import 'package:unloop/features/journey/domain/journey_node.dart';
 
 class JourneyState {
   final List<String> completedNodeIds;
-  final int currentStreakDays;
+  final DateTime? startDate;
+  final int elapsedDays;
 
   JourneyState({
     required this.completedNodeIds,
-    required this.currentStreakDays,
+    required this.startDate,
+    required this.elapsedDays,
   });
 
   bool isNodeUnlocked(int requiredDay) {
-    return currentStreakDays >= requiredDay;
+    if (elapsedDays == -1) return false;
+    return elapsedDays >= (requiredDay - 1);
   }
 
   bool isNodeCompleted(String nodeId) {
@@ -37,17 +40,40 @@ class JourneyController extends Notifier<JourneyState> {
   @override
   JourneyState build() {
     final repository = ref.watch(journeyRepositoryProvider);
-    final streakState = ref.watch(streakControllerProvider);
     
-    int currentStreakDays = 0;
-    if (streakState.history.isNotEmpty) {
-      final startTime = streakState.history.last.timestamp;
-      currentStreakDays = DateTime.now().difference(startTime).inDays;
+    final startDate = repository.getJourneyStartDate();
+    int elapsedDays = -1;
+    if (startDate != null) {
+      elapsedDays = DateTime.now().difference(startDate).inDays;
     }
 
     return JourneyState(
       completedNodeIds: repository.getCompletedNodeIds(),
-      currentStreakDays: currentStreakDays,
+      startDate: startDate,
+      elapsedDays: elapsedDays,
+    );
+  }
+
+  Future<void> startJourney() async {
+    final repository = ref.read(journeyRepositoryProvider);
+    if (repository.getJourneyStartDate() == null) {
+      final now = DateTime.now();
+      await repository.saveJourneyStartDate(now);
+      state = JourneyState(
+        completedNodeIds: state.completedNodeIds,
+        startDate: now,
+        elapsedDays: 0,
+      );
+    }
+  }
+
+  Future<void> debugSetJourneyStartDate(DateTime date) async {
+    final repository = ref.read(journeyRepositoryProvider);
+    await repository.saveJourneyStartDate(date);
+    state = JourneyState(
+      completedNodeIds: state.completedNodeIds,
+      startDate: date,
+      elapsedDays: DateTime.now().difference(date).inDays,
     );
   }
 
@@ -55,10 +81,10 @@ class JourneyController extends Notifier<JourneyState> {
     final repository = ref.read(journeyRepositoryProvider);
     await repository.saveCompletedNodeId(nodeId);
     
-    // Trigger a rebuild by getting the updated list
     state = JourneyState(
       completedNodeIds: repository.getCompletedNodeIds(),
-      currentStreakDays: state.currentStreakDays,
+      startDate: state.startDate,
+      elapsedDays: state.elapsedDays,
     );
   }
 }

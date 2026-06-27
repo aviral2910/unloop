@@ -8,7 +8,8 @@ import 'package:unloop/features/streak/presentation/pages/streak_page.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 class OnboardingPage extends HookConsumerWidget {
-  const OnboardingPage({super.key});
+  final Widget? nextScreen;
+  const OnboardingPage({super.key, this.nextScreen});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -62,10 +63,15 @@ class OnboardingPage extends HookConsumerWidget {
                     await ref
                         .read(streakControllerProvider.notifier)
                         .startJourney(selectedReasons.value.toList());
+
                     if (context.mounted) {
-                      Navigator.of(context).pushReplacement(
-                        MaterialPageRoute(builder: (context) => const StreakPage()),
-                      );
+                      if (nextScreen != null) {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(builder: (context) => nextScreen!),
+                        );
+                      } else {
+                        Navigator.of(context).pop();
+                      }
                     }
                   },
                 ),

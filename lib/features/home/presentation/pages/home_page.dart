@@ -11,7 +11,9 @@ import 'package:unloop/features/streak/presentation/pages/streak_page.dart';
 import 'package:unloop/features/streak/presentation/pages/uat_page.dart';
 import 'package:unloop/features/journey/presentation/pages/soul_journey_path_page.dart';
 import 'package:unloop/features/journey/presentation/controllers/journey_controller.dart';
+import 'package:unloop/features/journey/presentation/pages/journey_onboarding_page.dart';
 import 'package:unloop/features/streak/presentation/pages/onboarding_page.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 
 class HomePage extends HookConsumerWidget {
   const HomePage({super.key});
@@ -128,7 +130,7 @@ class _RetentionUnloopCard extends HookConsumerWidget {
       onTap: () {
         if (!hasHistory) {
           Navigator.of(context).push(
-            MaterialPageRoute(builder: (context) => const OnboardingPage()),
+            MaterialPageRoute(builder: (context) => const OnboardingPage(nextScreen: StreakPage())),
           );
         } else {
           Navigator.of(
@@ -254,129 +256,166 @@ class _SoulJourneyHookCard extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final journeyState = ref.watch(journeyControllerProvider);
+    final isFtux = journeyState.startDate == null;
     final pendingNode = journeyState.getNextPendingNode();
+
+    // Setup pulse animation for FTUX
+    final animationController = useAnimationController(
+      duration: const Duration(seconds: 2),
+    )..repeat(reverse: true);
+    
+    final pulseAnimation = Tween<double>(begin: 0.1, end: 0.8).animate(
+      CurvedAnimation(parent: animationController, curve: Curves.easeInOut),
+    );
 
     String statusText;
     bool isActionable;
     Color dotColor;
 
-    if (pendingNode != null) {
-      statusText = 'Day ${pendingNode.day} Unlocked: ${pendingNode.title}';
+    if (isFtux) {
+      statusText = 'Welcome to your Neural Rewire. Tap to unlock Day 1 and discover the exact science of how your brain tricks you.';
+      isActionable = true;
+      dotColor = Theme.of(context).colorScheme.primary;
+    } else if (pendingNode != null) {
+      statusText = 'Day ${pendingNode.day} Unlocked: ${pendingNode.title}. Tap to rewire.';
       isActionable = true;
       dotColor = Theme.of(context).colorScheme.secondary;
     } else {
-      statusText = 'Next milestone unlocks tomorrow.';
+      statusText = 'Lesson Complete. Your next neural pathway unlocks tomorrow.';
       isActionable = false;
       dotColor = Theme.of(context).colorScheme.primary;
     }
 
-    return InkWell(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (context) => const SoulJourneyPathPage()),
-        );
-      },
-      borderRadius: BorderRadius.circular(24),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(
-            context,
-          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
+    return AnimatedBuilder(
+      animation: pulseAnimation,
+      builder: (context, child) {
+        return InkWell(
+          onTap: () {
+            if (isFtux) {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (context) => const JourneyOnboardingPage()),
+              );
+            } else {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (context) => const SoulJourneyPathPage()),
+              );
+            }
+          },
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
-          ),
-        ),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+          child: Container(
+            decoration: BoxDecoration(
+              color: Theme.of(
+                context,
+              ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: isFtux 
+                  ? Theme.of(context).colorScheme.primary.withValues(alpha: pulseAnimation.value)
+                  : Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
+                width: isFtux ? 2.0 : 1.0,
+              ),
+              boxShadow: isFtux 
+                ? [
+                    BoxShadow(
+                      color: Theme.of(context).colorScheme.primary.withValues(alpha: pulseAnimation.value * 0.2),
+                      blurRadius: 15,
+                      spreadRadius: 2,
+                    )
+                  ]
+                : [],
+            ),
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.psychology,
-                  color: Theme.of(context).colorScheme.secondary,
-                  size: 24,
+                Row(
+                  children: [
+                    Icon(
+                      Icons.psychology,
+                      color: isFtux ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.secondary,
+                      size: 24,
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Neural Rewire',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(height: 12),
                 Text(
-                  'Soul Journey',
+                  'Harness neuroplasticity to rebuild your dopamine baseline and master your impulses.',
                   style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 14,
+                    height: 1.4,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.7),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surface.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: dotColor.withValues(alpha: 0.3)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: dotColor,
+                          boxShadow: isActionable
+                              ? [
+                                  BoxShadow(
+                                    color: dotColor.withValues(alpha: 0.5),
+                                    blurRadius: 6,
+                                    spreadRadius: 2,
+                                  ),
+                                ]
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          statusText,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: isActionable
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            color: isActionable
+                                ? Theme.of(context).colorScheme.onSurface
+                                : Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface.withValues(alpha: 0.5),
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        isActionable ? Icons.play_circle_fill : Icons.check_circle,
+                        color: dotColor,
+                        size: 20,
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Text(
-              'Master your impulses and protect your inner peace.',
-              style: TextStyle(
-                fontSize: 14,
-                height: 1.4,
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.7),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: Theme.of(
-                  context,
-                ).colorScheme.surface.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: dotColor.withValues(alpha: 0.3)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: dotColor,
-                      boxShadow: isActionable
-                          ? [
-                              BoxShadow(
-                                color: dotColor.withValues(alpha: 0.5),
-                                blurRadius: 6,
-                                spreadRadius: 2,
-                              ),
-                            ]
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      statusText,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: isActionable
-                            ? FontWeight.bold
-                            : FontWeight.normal,
-                        color: isActionable
-                            ? Theme.of(context).colorScheme.onSurface
-                            : Theme.of(
-                                context,
-                              ).colorScheme.onSurface.withValues(alpha: 0.5),
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    isActionable ? Icons.play_circle_fill : Icons.check_circle,
-                    color: dotColor,
-                    size: 20,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
