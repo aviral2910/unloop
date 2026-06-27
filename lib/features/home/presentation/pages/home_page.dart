@@ -1,7 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:unloop/core/widgets/starry_background.dart';
+import 'package:unloop/core/widgets/wave_background.dart';
 import 'package:unloop/features/streak/presentation/controllers/streak_controller.dart';
 import 'package:unloop/core/widgets/unloop_logo.dart';
 import 'package:unloop/core/widgets/unloop_logo_overlay.dart';
@@ -25,11 +25,7 @@ class HomePage extends HookConsumerWidget {
       body: Stack(
         children: [
           const Positioned.fill(
-            child: SingularityLivingSpace(
-              isObserver: true,
-              starCount: 100,
-              velocity: 0.0,
-            ),
+            child: WaveBackground(),
           ),
           CustomScrollView(
             slivers: [
