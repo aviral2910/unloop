@@ -1,5 +1,7 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:unloop/core/widgets/starry_background.dart';
 import 'package:unloop/features/streak/presentation/controllers/streak_controller.dart';
 import 'package:unloop/core/widgets/unloop_logo.dart';
 import 'package:unloop/core/widgets/unloop_logo_overlay.dart';
@@ -16,58 +18,58 @@ class HomePage extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            expandedHeight: 120.0,
-            floating: false,
-            pinned: true,
-            actions: const [UatButton()],
-            flexibleSpace: FlexibleSpaceBar(
-              titlePadding: const EdgeInsets.symmetric(
-                horizontal: 24,
-                vertical: 16,
-              ),
-              title: const UnloopAppTitle(size: 20),
-              background: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Theme.of(
-                        context,
-                      ).colorScheme.primary.withValues(alpha: 0.1),
-                      Theme.of(context).colorScheme.surface,
-                    ],
-                  ),
-                ),
-              ),
+      backgroundColor: colorScheme.surface,
+      body: Stack(
+        children: [
+          const Positioned.fill(
+            child: SingularityLivingSpace(
+              isObserver: true,
+              starCount: 100,
+              velocity: 0.0,
             ),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.all(24.0),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                const _GreetingWidget(),
-                const SizedBox(height: 32),
-                Text(
-                  'YOUR MODULES',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 2,
-                    color: Theme.of(context).colorScheme.secondary,
+          CustomScrollView(
+            slivers: [
+              SliverAppBar(
+                floating: true,
+                pinned: true,
+                elevation: 0,
+                scrolledUnderElevation: 0,
+                backgroundColor: Colors.transparent,
+                flexibleSpace: ClipRect(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                    child: Container(color: Colors.transparent),
                   ),
                 ),
-                const SizedBox(height: 16),
-                const _SoulJourneyHookCard(),
-                const SizedBox(height: 16),
-                const _RetentionUnloopCard(),
-                const SizedBox(height: 120),
-              ]),
-            ),
+                actions: const [
+                  Padding(
+                    padding: EdgeInsets.only(right: 12.0),
+                    child: UatButton(),
+                  ),
+                ],
+                title: const UnloopAppTitle(size: 20),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24.0,
+                  vertical: 24.0,
+                ),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    const _GreetingWidget(),
+                    const SizedBox(height: 32),
+                    const _SoulJourneyHookCard(),
+                    const SizedBox(height: 24),
+                    const _RetentionUnloopCard(),
+                    const SizedBox(height: 120),
+                  ]),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -80,44 +82,32 @@ class _GreetingWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            Icons.dashboard_rounded,
-            color: Theme.of(context).colorScheme.primary,
-            size: 24,
+        Text(
+          'OVERVIEW',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: colorScheme.primary,
+            letterSpacing: 2.0,
           ),
         ),
-        const SizedBox(width: 16),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'OVERVIEW',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.primary,
-                letterSpacing: 1.5,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'Dopamine Dashboard',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            ),
-          ],
+        const SizedBox(height: 6),
+        Text(
+          'Dopamine Dashboard',
+          style: TextStyle(
+            fontSize: 26,
+            fontWeight: FontWeight.w700,
+            color: colorScheme.onSurface,
+            letterSpacing: -1.5,
+            height: 1.1,
+          ),
         ),
+        const SizedBox(height: 8),
       ],
     );
   }
@@ -141,15 +131,21 @@ class _RetentionUnloopCard extends HookConsumerWidget {
     return InkWell(
       onTap: () {
         if (!hasHistory) {
-          Navigator.of(context).push(MaterialPageRoute(builder: (context) => const OnboardingPage()));
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (context) => const OnboardingPage()),
+          );
         } else {
-          Navigator.of(context).push(MaterialPageRoute(builder: (context) => const StreakPage()));
+          Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (context) => const StreakPage()));
         }
       },
       borderRadius: BorderRadius.circular(24),
       child: Container(
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+          color: Theme.of(
+            context,
+          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
@@ -191,7 +187,9 @@ class _RetentionUnloopCard extends HookConsumerWidget {
                 style: TextStyle(
                   fontSize: 14,
                   height: 1.4,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.7),
                 ),
               ),
               const SizedBox(height: 24),
@@ -226,7 +224,9 @@ class _RetentionUnloopCard extends HookConsumerWidget {
                   Icon(
                     Icons.arrow_forward_ios,
                     size: 16,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.3),
                   ),
                 ] else ...[
                   Text(
@@ -259,11 +259,11 @@ class _SoulJourneyHookCard extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final journeyState = ref.watch(journeyControllerProvider);
     final pendingNode = journeyState.getNextPendingNode();
-    
+
     String statusText;
     bool isActionable;
     Color dotColor;
-    
+
     if (pendingNode != null) {
       statusText = 'Day ${pendingNode.day} Unlocked: ${pendingNode.title}';
       isActionable = true;
@@ -276,12 +276,16 @@ class _SoulJourneyHookCard extends HookConsumerWidget {
 
     return InkWell(
       onTap: () {
-        Navigator.of(context).push(MaterialPageRoute(builder: (context) => const SoulJourneyPathPage()));
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (context) => const SoulJourneyPathPage()),
+        );
       },
       borderRadius: BorderRadius.circular(24),
       child: Container(
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
+          color: Theme.of(
+            context,
+          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
@@ -315,18 +319,20 @@ class _SoulJourneyHookCard extends HookConsumerWidget {
               style: TextStyle(
                 fontSize: 14,
                 height: 1.4,
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.7),
               ),
             ),
             const SizedBox(height: 24),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.5),
+                color: Theme.of(
+                  context,
+                ).colorScheme.surface.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: dotColor.withValues(alpha: 0.3),
-                ),
+                border: Border.all(color: dotColor.withValues(alpha: 0.3)),
               ),
               child: Row(
                 children: [
@@ -336,13 +342,15 @@ class _SoulJourneyHookCard extends HookConsumerWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: dotColor,
-                      boxShadow: isActionable ? [
-                        BoxShadow(
-                          color: dotColor.withValues(alpha: 0.5),
-                          blurRadius: 6,
-                          spreadRadius: 2,
-                        )
-                      ] : null,
+                      boxShadow: isActionable
+                          ? [
+                              BoxShadow(
+                                color: dotColor.withValues(alpha: 0.5),
+                                blurRadius: 6,
+                                spreadRadius: 2,
+                              ),
+                            ]
+                          : null,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -351,10 +359,14 @@ class _SoulJourneyHookCard extends HookConsumerWidget {
                       statusText,
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: isActionable ? FontWeight.bold : FontWeight.normal,
-                        color: isActionable 
-                          ? Theme.of(context).colorScheme.onSurface
-                          : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                        fontWeight: isActionable
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                        color: isActionable
+                            ? Theme.of(context).colorScheme.onSurface
+                            : Theme.of(
+                                context,
+                              ).colorScheme.onSurface.withValues(alpha: 0.5),
                       ),
                     ),
                   ),
