@@ -26,9 +26,9 @@ class HomePage extends HookConsumerWidget {
       backgroundColor: colorScheme.surface,
       body: Stack(
         children: [
-          const Positioned.fill(
-            child: WaveBackground(),
-          ),
+          // const Positioned.fill(
+          //   child: WaveBackground(),
+          // ),
           CustomScrollView(
             slivers: [
               SliverAppBar(
@@ -51,21 +51,25 @@ class HomePage extends HookConsumerWidget {
                 ],
                 title: const UnloopAppTitle(size: 20),
               ),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24.0,
-                  vertical: 24.0,
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24.0, 24.0, 24.0, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _GreetingWidget(),
+                      const SizedBox(height: 32),
+                      const _SoulJourneyHookCard(),
+                      const SizedBox(height: 24),
+                    ],
+                  ),
                 ),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    const _GreetingWidget(),
-                    const SizedBox(height: 32),
-                    const _SoulJourneyHookCard(),
-                    const SizedBox(height: 24),
-                    const _RetentionUnloopCard(),
-                    const SizedBox(height: 120),
-                  ]),
-                ),
+              ),
+              const SliverToBoxAdapter(
+                child: _UnloopCarousel(),
+              ),
+              const SliverToBoxAdapter(
+                child: SizedBox(height: 120),
               ),
             ],
           ),
@@ -130,7 +134,10 @@ class _RetentionUnloopCard extends HookConsumerWidget {
       onTap: () {
         if (!hasHistory) {
           Navigator.of(context).push(
-            MaterialPageRoute(builder: (context) => const OnboardingPage(nextScreen: StreakPage())),
+            MaterialPageRoute(
+              builder: (context) =>
+                  const OnboardingPage(nextScreen: StreakPage()),
+            ),
           );
         } else {
           Navigator.of(
@@ -263,7 +270,7 @@ class _SoulJourneyHookCard extends HookConsumerWidget {
     final animationController = useAnimationController(
       duration: const Duration(seconds: 2),
     )..repeat(reverse: true);
-    
+
     final pulseAnimation = Tween<double>(begin: 0.1, end: 0.8).animate(
       CurvedAnimation(parent: animationController, curve: Curves.easeInOut),
     );
@@ -273,15 +280,18 @@ class _SoulJourneyHookCard extends HookConsumerWidget {
     Color dotColor;
 
     if (isFtux) {
-      statusText = 'Welcome to your Neural Rewire. Tap to unlock Day 1 and discover the exact science of how your brain tricks you.';
+      statusText =
+          'Welcome to your Neural Rewire. Tap to unlock Day 1 and discover the exact science of how your brain tricks you.';
       isActionable = true;
       dotColor = Theme.of(context).colorScheme.primary;
     } else if (pendingNode != null) {
-      statusText = 'Day ${pendingNode.day} Unlocked: ${pendingNode.title}. Tap to rewire.';
+      statusText =
+          'Day ${pendingNode.day} Unlocked: ${pendingNode.title}. Tap to rewire.';
       isActionable = true;
       dotColor = Theme.of(context).colorScheme.secondary;
     } else {
-      statusText = 'Lesson Complete. Your next neural pathway unlocks tomorrow.';
+      statusText =
+          'Lesson Complete. Your next neural pathway unlocks tomorrow.';
       isActionable = false;
       dotColor = Theme.of(context).colorScheme.primary;
     }
@@ -293,11 +303,15 @@ class _SoulJourneyHookCard extends HookConsumerWidget {
           onTap: () {
             if (isFtux) {
               Navigator.of(context).push(
-                MaterialPageRoute(builder: (context) => const JourneyOnboardingPage()),
+                MaterialPageRoute(
+                  builder: (context) => const JourneyOnboardingPage(),
+                ),
               );
             } else {
               Navigator.of(context).push(
-                MaterialPageRoute(builder: (context) => const SoulJourneyPathPage()),
+                MaterialPageRoute(
+                  builder: (context) => const SoulJourneyPathPage(),
+                ),
               );
             }
           },
@@ -309,20 +323,26 @@ class _SoulJourneyHookCard extends HookConsumerWidget {
               ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(24),
               border: Border.all(
-                color: isFtux 
-                  ? Theme.of(context).colorScheme.primary.withValues(alpha: pulseAnimation.value)
-                  : Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
+                color: isFtux
+                    ? Theme.of(context).colorScheme.primary.withValues(
+                        alpha: pulseAnimation.value,
+                      )
+                    : Theme.of(
+                        context,
+                      ).colorScheme.outline.withValues(alpha: 0.1),
                 width: isFtux ? 2.0 : 1.0,
               ),
-              boxShadow: isFtux 
-                ? [
-                    BoxShadow(
-                      color: Theme.of(context).colorScheme.primary.withValues(alpha: pulseAnimation.value * 0.2),
-                      blurRadius: 15,
-                      spreadRadius: 2,
-                    )
-                  ]
-                : [],
+              boxShadow: isFtux
+                  ? [
+                      BoxShadow(
+                        color: Theme.of(context).colorScheme.primary.withValues(
+                          alpha: pulseAnimation.value * 0.2,
+                        ),
+                        blurRadius: 15,
+                        spreadRadius: 2,
+                      ),
+                    ]
+                  : [],
             ),
             padding: const EdgeInsets.all(24),
             child: Column(
@@ -332,7 +352,9 @@ class _SoulJourneyHookCard extends HookConsumerWidget {
                   children: [
                     Icon(
                       Icons.psychology,
-                      color: isFtux ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.secondary,
+                      color: isFtux
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.secondary,
                       size: 24,
                     ),
                     const SizedBox(width: 12),
@@ -359,7 +381,10 @@ class _SoulJourneyHookCard extends HookConsumerWidget {
                 ),
                 const SizedBox(height: 24),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     color: Theme.of(
                       context,
@@ -397,14 +422,15 @@ class _SoulJourneyHookCard extends HookConsumerWidget {
                                 : FontWeight.normal,
                             color: isActionable
                                 ? Theme.of(context).colorScheme.onSurface
-                                : Theme.of(
-                                    context,
-                                  ).colorScheme.onSurface.withValues(alpha: 0.5),
+                                : Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.5),
                           ),
                         ),
                       ),
                       Icon(
-                        isActionable ? Icons.play_circle_fill : Icons.check_circle,
+                        isActionable
+                            ? Icons.play_circle_fill
+                            : Icons.check_circle,
                         color: dotColor,
                         size: 20,
                       ),
@@ -416,6 +442,157 @@ class _SoulJourneyHookCard extends HookConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _UnloopCarousel extends StatelessWidget {
+  const _UnloopCarousel();
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      clipBehavior: Clip.none,
+      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(
+            width: 300,
+            child: _RetentionUnloopCard(),
+          ),
+          const SizedBox(width: 16),
+          const SizedBox(
+            width: 300,
+            child: _UnloopTrapCard(
+              title: 'Attention Unloop',
+              description: 'Break the algorithmic trance. Reclaim your deep focus from short-form video.',
+              icon: Icons.center_focus_strong,
+            ),
+          ),
+          const SizedBox(width: 16),
+          const SizedBox(
+            width: 300,
+            child: _UnloopTrapCard(
+              title: 'Metabolic Unloop',
+              description: 'Stabilize your daily energy. Break the cycle of sugar spikes and processed cravings.',
+              icon: Icons.health_and_safety,
+            ),
+          ),
+          const SizedBox(width: 16),
+          const SizedBox(
+            width: 300,
+            child: _UnloopTrapCard(
+              title: 'Virtual Unloop',
+              description: 'Anchor yourself in reality. Disconnect from digital validation and virtual rewards.',
+              icon: Icons.nature_people,
+            ),
+          ),
+          const SizedBox(width: 16),
+          const SizedBox(
+            width: 300,
+            child: _UnloopTrapCard(
+              title: 'Impulse Unloop',
+              description: 'Master the \'buy\' urge. Intercept the cycle of impulsive shopping and dopamine-chasing.',
+              icon: Icons.account_balance_wallet,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UnloopTrapCard extends StatelessWidget {
+  final String title;
+  final String description;
+  final IconData icon;
+
+  const _UnloopTrapCard({
+    required this.title,
+    required this.description,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () {
+        // For now, no action.
+      },
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.1),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  icon,
+                  color: Theme.of(context).colorScheme.primary,
+                  size: 24,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              description,
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.4,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Coming Soon',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.5),
+                  ),
+                ),
+                Icon(
+                  Icons.lock_outline,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.5),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
